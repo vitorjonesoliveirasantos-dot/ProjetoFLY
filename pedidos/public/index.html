@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Peças para celular com estoque do balcão da FLY Distribuidora, Sorocaba. Monte seu pedido e envie pelo WhatsApp.">
+<title>FLY Pedido de Peças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+/* VOICE work: balcão de peças, técnicos e consumidor
+   IDEA a comanda de balcão: escolhe a peça, a comanda soma e vai pro WhatsApp
+   PICTURE a comanda amarela sempre visível com itens e total
+   COLOUR grafite, branco, amarelo sinal #ffd21f, verde estoque
+   TYPE Archivo Narrow títulos + Archivo texto
+   LAYOUT laptop: lista à esquerda, comanda fixa à direita; celular: lista e barra fixa embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#131416);--card:light-dark(#ffffff,#1c1e21);--ink:light-dark(#16171a,#f2f2f0);--mute:light-dark(#5d6168,#a4a8ae);--line:light-dark(#dcdcd8,#2c2f34);--y:#ffd21f;--yink:#16171a;--ok:light-dark(#127a3e,#4cd486);--low:light-dark(#b45309,#f6a94a);--head:#16171a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--head);color:#fff;padding-block:22px 18px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:auto}
+.logo{display:flex;gap:12px;align-items:center}
+.mark{width:44px;height:44px;border-radius:10px;background:var(--y);display:grid;place-items:center}
+h1{font:700 clamp(30px,4.4vw,44px)/1.05 "Archivo Narrow",sans-serif;letter-spacing:-.02em;margin:0}
+.sub{color:#c9ccd1;margin:4px 0 0;font-size:15px}
+.info{color:#c9ccd1;font-size:14px;text-align:right}
+.info b{color:#fff}
+main{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding-block:24px 120px}
+.tools{position:sticky;top:0;z-index:3;background:var(--bg);padding-block:10px;display:grid;gap:10px}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:0 14px}
+.search input{border:0;background:none;color:var(--ink);font:600 18px Archivo,sans-serif;padding:14px 0;width:100%;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:600 14px Archivo,sans-serif;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{color:var(--mute);font-size:14px}
+.list{display:grid;gap:8px;margin-top:6px}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.row.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--y)}
+.nm{font-weight:600;line-height:1.3}
+.ph{width:56px;height:56px;border-radius:8px;background:var(--bg);object-fit:contain;border:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:3px}
+.st{color:var(--ok);font-weight:600}.st.low{color:var(--low)}
+.pr{font:700 19px "Archivo Narrow",sans-serif;white-space:nowrap;text-align:right}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:700 20px Archivo,sans-serif;cursor:pointer}
+.step button:hover{background:color-mix(in srgb,var(--y) 35%,transparent)}
+.step span{min-width:26px;text-align:center;font-weight:700}
+.add{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--y);color:var(--yink);font:700 15px Archivo,sans-serif;cursor:pointer}
+.more{margin:16px auto 0;display:block}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+aside{position:sticky;top:12px;align-self:start}
+.slip{background:var(--y);color:var(--yink);border-radius:14px;padding:20px 20px 22px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.slip h2{font:700 26px/1.1 "Archivo Narrow",sans-serif;margin:0 0 2px;letter-spacing:-.01em}
+.slip .n{font-size:13px;opacity:.75}
+.items{margin:14px 0;border-top:2px dashed rgba(0,0,0,.35);border-bottom:2px dashed rgba(0,0,0,.35);padding-block:8px;max-height:240px;overflow:auto}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:14px;padding:5px 0;line-height:1.3}
+.it b{white-space:nowrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font:700 30px "Archivo Narrow",sans-serif}
+.tot small{font:600 14px Archivo}
+form{display:grid;gap:10px;margin-top:14px}
+label{font-size:13px;font-weight:600;display:grid;gap:4px}
+.slip input,.slip textarea,.slip select{font:16px Archivo,sans-serif;padding:10px 12px;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;background:#fffbe6;color:#16171a;width:100%}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;gap:8px;align-items:center;background:#fffbe6;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
+.opt input{width:auto;accent-color:#16171a}
+.send{height:52px;border:0;border-radius:10px;background:#16171a;color:#fff;font:700 17px Archivo,sans-serif;cursor:pointer}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.done{background:#fffbe6;border-radius:10px;padding:14px;font-size:15px}
+.done a{display:block;margin-top:10px;text-align:center;background:#1fa855;color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none}
+.note{font-size:12.5px;opacity:.8;margin:8px 0 0}
+.bar{display:none}
+footer{max-width:1240px;margin:auto;color:var(--mute);font-size:14px;padding-block:0 40px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}.info{text-align:left}
+.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#16171a;color:#fff;gap:12px;align-items:center;justify-content:space-between;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar a{background:var(--y);color:#16171a;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none}}
+@media(max-width:520px){.row{grid-template-columns:48px minmax(0,1fr) auto}.ph{width:48px;height:48px}.row .pr{grid-column:3;grid-row:1}.row .ctl{grid-column:2/-1;justify-self:end}}
+</style>
+
+</head>
+<body>
+<header class="pad"><div class="hrow">
+ <div class="logo"><div class="mark"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 22 L13 3 L22 22 L13 16 Z" fill="#16171a"/></svg></div>
+  <div><h1>Pedido de peças FLY</h1><p class="sub">Escolha as peças, confira a comanda e mande o pedido pelo WhatsApp.</p></div></div>
+ <div class="info"><b>Rua da Penha, 742 · Centro, Sorocaba</b><br>Seg a sex 8h–18h · Sáb 8h–14h</div>
+</div></header>
+
+<main class="pad">
+ <section>
+  <div class="tools">
+   <div class="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.2"/></svg>
+    <input id="q" type="search" placeholder="Modelo ou código: A12, iPhone 11, G06, S3417…" autocomplete="off"></div>
+   <div class="chips" id="cats"></div>
+   <div class="chips" id="brands"></div>
+   <div class="count" id="count">Carregando o estoque…</div>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="chip more" id="more" hidden>Mostrar mais peças</button>
+ </section>
+
+ <aside id="comanda">
+  <div class="slip">
+   <h2>Sua comanda</h2><div class="n" id="ncount">Nenhuma peça ainda</div>
+   <div class="items" id="items"><div class="n">Toque em “Adicionar” nas peças que você quer.</div></div>
+   <div class="tot"><small>Total</small><span id="total">R$ 0,00</span></div>
+   <form id="f">
+    <label>Seu nome<input id="nome" required autocomplete="name"></label>
+    <label>Seu WhatsApp<input id="fone" required inputmode="tel" placeholder="(15) 9…" autocomplete="tel"></label>
+    <div class="opts">
+     <label class="opt"><input type="radio" name="ent" value="Retirar na loja" checked> Retiro na loja</label>
+     <label class="opt"><input type="radio" name="ent" value="Motoboy"> Motoboy</label>
+    </div>
+    <label id="endw" hidden>Endereço de entrega<input id="end" autocomplete="street-address"></label>
+    <label>Pagamento na entrega/retirada<select id="pag"><option>PIX</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option></select></label>
+    <label>Observação<textarea id="obs" rows="2" placeholder="Cor, com ou sem aro, horário…"></textarea></label>
+    <button class="send" id="send" disabled>Finalizar pedido</button>
+    <p class="note">A taxa do motoboy é combinada no WhatsApp. Preços e estoque do balcão, sujeitos a confirmação.</p>
+   </form>
+   <div class="done" id="done" hidden></div>
+  </div>
+ </aside>
+</main>
+<footer class="pad">FLY Distribuidora · peças e acessórios para celular · Sorocaba/SP</footer>
+<div class="bar" id="bar"><span id="bartxt">0 peças · R$ 0,00</span><a href="#comanda">Ver comanda</a></div>
+
+<script>
+{
+let WHATS='5515996949007';
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['Todas','Telas','Tampas','Baterias','Carga','Flex e peças','Carcaças','Películas','Ferramentas','Acessórios'];
+const BRANDS=['Todas as marcas','iPhone','Samsung','Motorola','Xiaomi','Outras'];
+let data=[],cat='Todas',brand='Todas as marcas',shown=60,cart={},FOTOS=false;
+const PH="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Crect x='18' y='10' width='20' height='36' rx='4' fill='none' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E";window.PH_SRC=PH;
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function chips(el,arr,get,set){el.innerHTML=arr.map(a=>`<button class="chip" aria-pressed="${a===get()}">${esc(a)}</button>`).join('');
+ el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{set(arr[i]);shown=60;chips(el,arr,get,set);render()})}
+function filt(){const t=norm(document.getElementById('q').value).split(/\s+/).filter(Boolean);
+ return data.filter(p=>(cat==='Todas'||p.c===cat)&&(brand==='Todas as marcas'||p.m===brand)&&t.every(w=>p.k.includes(w)))}
+function row(p){const q=cart[p.s]?.q||0;const low=p.e<=2;
+ return `<div class="row${q?' on':''}"><img class="ph" loading="lazy" alt="" src="${FOTOS?'/api/foto?sku='+encodeURIComponent(p.s):PH}" onerror="this.src=PH_SRC"><div><div class="nm">${esc(p.n)}</div><div class="meta"><span>Cód. ${esc(p.s)}</span><span class="st${low?' low':''}">${low?'Últimas '+p.e:p.e+' em estoque'}</span></div></div>
+ <div class="pr">${brl(p.p)}</div><div class="ctl" data-s="${esc(p.s)}">${q?`<div class="step"><button data-d="-1" aria-label="Tirar uma">−</button><span>${q}</span><button data-d="1" aria-label="Pôr mais uma">+</button></div>`:`<button class="add" data-d="1">Adicionar</button>`}</div></div>`}
+function render(){const r=filt();document.getElementById('count').textContent=r.length?`${r.length} peças com estoque`:'';
+ document.getElementById('list').innerHTML=r.length?r.slice(0,shown).map(row).join(''):'<div class="empty">Nenhuma peça encontrada. Tente só o modelo (ex.: “A15”) ou fale com a gente no WhatsApp.</div>';
+ document.getElementById('more').hidden=r.length<=shown}
+function slip(){const it=Object.values(cart);const n=it.reduce((a,b)=>a+b.q,0),t=it.reduce((a,b)=>a+b.q*b.p,0);
+ document.getElementById('items').innerHTML=it.length?it.map(i=>`<div class="it"><b>${i.q}×</b><span>${esc(i.n)}</span><b>${brl(i.q*i.p)}</b></div>`).join(''):'<div class="n">Toque em “Adicionar” nas peças que você quer.</div>';
+ document.getElementById('total').textContent=brl(t);document.getElementById('ncount').textContent=n?`${n} ${n>1?'peças':'peça'}`:'Nenhuma peça ainda';
+ document.getElementById('bartxt').textContent=`${n} ${n===1?'peça':'peças'} · ${brl(t)}`;document.getElementById('send').disabled=!n;return{n,t}}
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const s=b.parentElement.closest('[data-s]').dataset.s;
+ const p=data.find(x=>x.s===s);const c=cart[s]||{s,n:p.n,p:p.p,q:0};c.q=Math.max(0,Math.min(p.e,c.q+ +b.dataset.d));if(c.q)cart[s]=c;else delete cart[s];render();slip()});
+document.getElementById('more').onclick=()=>{shown+=60;render()};
+document.getElementById('q').addEventListener('input',()=>{shown=60;render()});
+document.querySelectorAll('input[name=ent]').forEach(r=>r.onchange=()=>{const m=document.querySelector('input[name=ent]:checked').value==='Motoboy';document.getElementById('endw').hidden=!m;document.getElementById('end').required=m});
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const{t}=slip();const it=Object.values(cart);if(!it.length)return;
+ const ent=document.querySelector('input[name=ent]:checked').value,v=id=>document.getElementById(id).value.trim();
+ const ped={nome:v('nome'),fone:v('fone'),entrega:ent,endereco:ent==='Motoboy'?v('end'):'',pagamento:v('pag'),obs:v('obs'),itens:it.map(i=>({sku:i.s,nome:i.n,qtd:i.q,preco:i.p})),total:Math.round(t*100)/100,status:'novo',criadoEm:new Date().toISOString()};
+ const btn=document.getElementById('send');btn.disabled=true;btn.textContent='Enviando…';
+ let num='',txt='';
+ try{const r=await fetch('/api/pedido',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ped)});const j=await r.json();if(!r.ok)throw new Error(j.erro||'erro');num=j.numero;txt=j.mensagem;if(j.whats)WHATS=j.whats}
+ catch(x){btn.disabled=false;btn.textContent='Finalizar pedido';alertBox(x.message==='erro'?'Não consegui enviar agora. Tente de novo ou chame a gente no WhatsApp.':x.message);return}
+ const d=document.getElementById('done');d.hidden=false;document.getElementById('f').hidden=true;
+ d.innerHTML=`<b>Pedido ${esc(num)} recebido.</b> Agora é só mandar pra gente no WhatsApp pra confirmar, que a FLY já separa.<a href="https://wa.me/${WHATS}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Enviar pedido no WhatsApp</a>`;
+ cart={};render();slip()});
+function alertBox(m){let el=document.getElementById('err');if(!el){el=document.createElement('p');el.id='err';el.className='note';el.style.color='#b00020';el.style.fontWeight='700';document.getElementById('f').appendChild(el)}el.textContent=m}
+chips(document.getElementById('cats'),CATS,()=>cat,v=>cat=v);chips(document.getElementById('brands'),BRANDS,()=>brand,v=>brand=v);slip();
+fetch('catalogo.json').then(r=>r.json()).then(j=>{data=j.map(p=>({...p,k:norm(p.n+' '+p.s)}));render()}).catch(()=>{document.getElementById('count').textContent='Não consegui carregar o estoque agora.'});
+fetch('/api/config').then(r=>r.json()).then(c=>{FOTOS=!!c.fotos;if(c.whats)WHATS=c.whats;render()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
