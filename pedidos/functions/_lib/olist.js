@@ -27,6 +27,7 @@ export async function schema(db) {
   ]);
   // Colunas novas (bancos já criados): data de atualização no Olist e se o detalhe já foi lido.
   for (const c of ['atu TEXT', 'det INTEGER']) await db.prepare('ALTER TABLE contatos ADD COLUMN ' + c).run().catch(() => {});
+  await db.prepare('ALTER TABLE produtos ADD COLUMN local TEXT').run().catch(() => {});
   pronto = true;
 }
 

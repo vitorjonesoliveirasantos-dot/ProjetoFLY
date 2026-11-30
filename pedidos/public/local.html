@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/favicon-64.png">
+<title>Localização no estoque</title>
+<style>
+body{margin:0;background:#f3f3f1;color:#16171a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px}
+h1{font-size:28px;margin:0 0 4px}
+p.sub{color:#5d6168;margin:0 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+input{font:16px system-ui;padding:11px;border:1.5px solid #888;border-radius:8px;min-width:0;flex:1 1 200px}
+button{height:46px;border:0;border-radius:10px;background:#d3222b;color:#fff;font:700 15px system-ui;padding:0 16px;cursor:pointer}
+button.s{background:#16171a}
+.info{color:#5d6168;font-size:14px;margin:6px 0 12px}
+.grp{background:#fff;border:1px solid #dcdcd8;border-radius:10px;margin-bottom:12px;overflow:hidden}
+.grp h2{margin:0;padding:10px 14px;background:#16171a;color:#fff;font-size:16px;display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:110px 1fr 60px;gap:10px;padding:8px 14px;border-top:1px solid #eee;font-size:14px}
+.row b{font-variant-numeric:tabular-nums}
+.z{color:#b00020}
+@media(max-width:520px){.row{grid-template-columns:80px 1fr 44px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Localização no estoque</h1>
+<p class="sub">Puxado do Olist (campo Localização do produto). Busque pela localização, SKU ou nome.</p>
+<div class="bar">
+ <input id="key" type="password" placeholder="Senha do painel" autocomplete="current-password" style="flex:0 1 180px">
+ <input id="q" placeholder="Ex.: A3, GAVETA 2, i5288, Moto G53">
+ <button id="b">Buscar</button>
+ <button class="s" id="csv">Baixar CSV</button>
+</div>
+<div class="info" id="info"></div>
+<div id="out"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+let dados=[];
+try{$('key').value=localStorage.getItem('flyk')||''}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function busca(){
+ try{localStorage.setItem('flyk',$('key').value)}catch(e){}
+ $('info').textContent='Buscando...';
+ const r=await fetch('/api/local?key='+encodeURIComponent($('key').value)+'&q='+encodeURIComponent($('q').value.trim()));
+ const d=await r.json();
+ if(!r.ok){$('info').textContent='Senha incorreta';$('out').innerHTML='';return}
+ dados=d.itens;
+ const g=new Map();
+ for(const p of dados){const k=(p.local||'').trim()||'Sem localização';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
+ $('info').textContent=dados.length+' produtos em '+g.size+' localizações · '+d.semLocal+' produtos do catálogo sem localização no Olist';
+ $('out').innerHTML=[...g].map(([k,ps])=>`<div class="grp"><h2><span>${esc(k)}</span><span>${ps.length}</span></h2>`+ps.map(p=>`<div class="row"><span>${esc(p.sku)}</span><span>${esc(p.nome)}</span><b class="${p.estoque>0?'':'z'}">${esc(p.estoque)}</b></div>`).join('')+'</div>').join('');
+}
+$('b').onclick=busca;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')busca()});
+$('csv').onclick=()=>{if(!dados.length)return;const l=[['Localizacao','SKU','Produto','Estoque'],...dados.map(p=>[p.local||'',p.sku,p.nome,p.estoque])].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+l],{type:'text/csv'}));a.download='localizacao-estoque.csv';a.click()};
+}
+</script>
+</body>
+</html>

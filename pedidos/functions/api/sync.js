@@ -154,7 +154,8 @@ export async function onRequestPost({ env }) {
         const e = resp[j];
         if (e === undefined) return;
         const disp = e ? Number(e.disponivel ?? e.saldo ?? 0) : 0;
-        stmts.push(env.DB.prepare('UPDATE produtos SET estoque=?, atualizado=? WHERE id=?').bind(disp, agora, r.id));
+        const local = e && e.localizacao ? String(e.localizacao).trim() : '';
+        stmts.push(env.DB.prepare('UPDATE produtos SET estoque=?, local=?, atualizado=? WHERE id=?').bind(disp, local, agora, r.id));
       });
       if (stmts.length) await env.DB.batch(stmts);
       ultimo = lote[lote.length - 1].id;
