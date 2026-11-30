@@ -12,10 +12,10 @@ body{margin:0}
 /* VOICE work: balcão de peças, técnicos e consumidor
    IDEA a comanda de balcão: escolhe a peça, a comanda soma e vai pro WhatsApp
    PICTURE a comanda amarela sempre visível com itens e total
-   COLOUR grafite, branco, amarelo sinal #ffd21f, verde estoque
+   COLOUR grafite, branco, vermelho FLY #d3222b, verde estoque
    TYPE Archivo Narrow títulos + Archivo texto
    LAYOUT laptop: lista à esquerda, comanda fixa à direita; celular: lista e barra fixa embaixo */
-:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#131416);--card:light-dark(#ffffff,#1c1e21);--ink:light-dark(#16171a,#f2f2f0);--mute:light-dark(#5d6168,#a4a8ae);--line:light-dark(#dcdcd8,#2c2f34);--y:#ffd21f;--yink:#16171a;--ok:light-dark(#127a3e,#4cd486);--low:light-dark(#b45309,#f6a94a);--head:#16171a}
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#131416);--card:light-dark(#ffffff,#1c1e21);--ink:light-dark(#16171a,#f2f2f0);--mute:light-dark(#5d6168,#a4a8ae);--line:light-dark(#dcdcd8,#2c2f34);--y:#d3222b;--yink:#ffffff;--ok:light-dark(#127a3e,#4cd486);--low:light-dark(#b45309,#f6a94a);--head:#16171a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -52,7 +52,7 @@ main{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1f
 .pr{font:700 19px "Archivo Narrow",sans-serif;white-space:nowrap;text-align:right}
 .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .step button{width:44px;height:44px;border:0;background:none;color:var(--ink);font:700 20px Archivo,sans-serif;cursor:pointer}
-.step button:hover{background:color-mix(in srgb,var(--y) 35%,transparent)}
+.step button:hover{background:color-mix(in srgb,var(--y) 20%,transparent)}
 .step span{min-width:26px;text-align:center;font-weight:700}
 .add{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--y);color:var(--yink);font:700 15px Archivo,sans-serif;cursor:pointer}
 .more{margin:16px auto 0;display:block}
@@ -61,34 +61,34 @@ aside{position:sticky;top:12px;align-self:start}
 .slip{background:var(--y);color:var(--yink);border-radius:14px;padding:20px 20px 22px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
 .slip h2{font:700 26px/1.1 "Archivo Narrow",sans-serif;margin:0 0 2px;letter-spacing:-.01em}
 .slip .n{font-size:13px;opacity:.75}
-.items{margin:14px 0;border-top:2px dashed rgba(0,0,0,.35);border-bottom:2px dashed rgba(0,0,0,.35);padding-block:8px;max-height:240px;overflow:auto}
+.items{margin:14px 0;border-top:2px dashed rgba(255,255,255,.5);border-bottom:2px dashed rgba(255,255,255,.5);padding-block:8px;max-height:240px;overflow:auto}
 .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:14px;padding:5px 0;line-height:1.3}
 .it b{white-space:nowrap}
 .tot{display:flex;justify-content:space-between;align-items:baseline;font:700 30px "Archivo Narrow",sans-serif}
 .tot small{font:600 14px Archivo}
 form{display:grid;gap:10px;margin-top:14px}
 label{font-size:13px;font-weight:600;display:grid;gap:4px}
-.slip input,.slip textarea,.slip select{font:16px Archivo,sans-serif;padding:10px 12px;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;background:#fffbe6;color:#16171a;width:100%}
+.slip input,.slip textarea,.slip select{font:16px Archivo,sans-serif;padding:10px 12px;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;background:#fff;color:#16171a;width:100%}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opt{display:flex;gap:8px;align-items:center;background:#fffbe6;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
+.opt{display:flex;gap:8px;align-items:center;background:#fff;color:#16171a;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
 .opt input{width:auto;accent-color:#16171a}
 .send{height:52px;border:0;border-radius:10px;background:#16171a;color:#fff;font:700 17px Archivo,sans-serif;cursor:pointer}
 .send:disabled{opacity:.45;cursor:not-allowed}
-.done{background:#fffbe6;border-radius:10px;padding:14px;font-size:15px}
+.done{background:#fff;color:#16171a;border-radius:10px;padding:14px;font-size:15px}
 .done a{display:block;margin-top:10px;text-align:center;background:#1fa855;color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none}
 .note{font-size:12.5px;opacity:.8;margin:8px 0 0}
 .bar{display:none}
 footer{max-width:1240px;margin:auto;color:var(--mute);font-size:14px;padding-block:0 40px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}.info{text-align:left}
 .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#16171a;color:#fff;gap:12px;align-items:center;justify-content:space-between;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.bar a{background:var(--y);color:#16171a;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none}}
+.bar a{background:var(--y);color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;text-decoration:none}}
 @media(max-width:520px){.row{grid-template-columns:48px minmax(0,1fr) auto}.ph{width:48px;height:48px}.row .pr{grid-column:3;grid-row:1}.row .ctl{grid-column:2/-1;justify-self:end}}
 </style>
 
 </head>
 <body>
 <header class="pad"><div class="hrow">
- <div class="logo"><div class="mark"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 22 L13 3 L22 22 L13 16 Z" fill="#16171a"/></svg></div>
+ <div class="logo"><div class="mark"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 22 L13 3 L22 22 L13 16 Z" fill="#ffffff"/></svg></div>
   <div><h1>Pedido de peças FLY</h1><p class="sub">Escolha as peças, confira a comanda e mande o pedido pelo WhatsApp.</p></div></div>
  <div class="info"><b>Rua da Penha, 742 · Centro, Sorocaba</b><br>Seg a sex 8h–18h · Sáb 8h–14h</div>
 </div></header>
