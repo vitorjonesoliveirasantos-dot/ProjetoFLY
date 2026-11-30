@@ -89,7 +89,9 @@ export async function onRequestPost({ env }) {
     // Clientes numerados ainda sem telefone lido: busca o detalhe (até 40 por passo).
     // Devagar (20 por passo, 2 de cada vez): o Olist corta com 429 quando passa do limite.
     // Reveza minuto a minuto com o estoque, para o catálogo não ficar parado.
-    const semDet = Math.floor(agora / 60000) % 2 ? { results: [] }
+    // Desligado: o Olist limita as consultas e o estoque tem prioridade. O pedido já busca o cliente
+    // pelo celular na hora (acharClienteOlist). Para religar, troque false por true.
+    const semDet = !false ? { results: [] }
       : await env.DB.prepare("SELECT id FROM contatos WHERE numero<>'' AND det IS NULL ORDER BY id LIMIT 20").all();
     if (semDet.results.length) {
       const ids = semDet.results.map(r => r.id);
