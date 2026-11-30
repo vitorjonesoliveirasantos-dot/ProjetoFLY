@@ -1,0 +1,118 @@
+// POST /api/sync — um "passo" da atualização do catálogo a partir do Olist.
+// Chamado a cada minuto pelo Worker agendado (pasta cron/). Cada passo faz no
+// máximo ~40 consultas ao Olist (limite de subrequisições do plano grátis).
+//
+// Ciclo: fase "lista" percorre /produtos (ativos, 100 por página) e grava nome,
+// SKU e preço; fase "estoque" consulta /estoque/{id} de cada produto. No fim do
+// ciclo, produtos que sumiram do Olist são removidos e o catálogo passa a ser
+// servido pelo banco (carga_completa = 1).
+//
+// GET /api/sync?key=ADMIN_KEY — mostra o andamento (usado pelo /admin.html).
+
+import { schema, getCfg, setCfg, token, api, categoria, marca, adminOk } from '../_lib/olist.js';
+
+const ORCAMENTO = 40;
+const PARALELO = 5;
+
+function json(o, s = 200) {
+  return new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
+export async function onRequestGet({ request, env }) {
+  if (!adminOk(env, new URL(request.url).searchParams.get('key'))) return json({ erro: 'senha' }, 401);
+  await schema(env.DB);
+  const [fase, offset, cursor, ciclo, completa, ultimo, erro, tk, total, comEstoque] = await Promise.all([
+    getCfg(env.DB, 'fase'), getCfg(env.DB, 'offset'), getCfg(env.DB, 'cursor'), getCfg(env.DB, 'ciclo'),
+    getCfg(env.DB, 'carga_completa'), getCfg(env.DB, 'ultimo_passo'), getCfg(env.DB, 'ultimo_erro'), getCfg(env.DB, 'token'),
+    env.DB.prepare('SELECT COUNT(*) n FROM produtos').first('n'),
+    env.DB.prepare('SELECT COUNT(*) n FROM produtos WHERE estoque > 0').first('n'),
+  ]);
+  const pos = await env.DB.prepare('SELECT COUNT(*) n FROM produtos WHERE id <= ?').bind(Number(cursor || 0)).first('n');
+  return json({
+    conectado: Boolean(tk), fase: fase || 'lista', offset: Number(offset || 0), estoqueConferido: fase === 'estoque' ? pos : null,
+    ciclo: Number(ciclo || 1), cargaCompleta: completa === '1', produtos: total, comEstoque,
+    ultimoPasso: ultimo ? new Date(Number(ultimo)).toISOString() : null, ultimoErro: erro,
+  });
+}
+
+export async function onRequestPost({ env }) {
+  if (!env.DB) return json({ erro: 'sem banco' }, 500);
+  await schema(env.DB);
+  const agora = Date.now();
+
+  // Trava: no máximo um passo a cada 50 s, mesmo que chamem várias vezes.
+  const trava = await env.DB.prepare(
+    `INSERT INTO config (k,v) VALUES ('ultimo_passo', ?1) ON CONFLICT(k) DO UPDATE SET v=?1 WHERE CAST(config.v AS INTEGER) < ?2`
+  ).bind(String(agora), agora - Number(env.TRAVA_MS ?? 50000)).run();
+  if (!trava.meta.changes) return json({ ok: true, pulado: true });
+
+  try {
+    const tk = await token(env);
+    if (!tk) return json({ ok: false, erro: 'Olist não conectado' });
+    const ciclo = Number(await getCfg(env.DB, 'ciclo') || 1);
+    const fase = (await getCfg(env.DB, 'fase')) || 'lista';
+    let feitas = 0;
+
+    if (fase === 'lista') {
+      let offset = Number(await getCfg(env.DB, 'offset') || 0);
+      while (feitas < 8) {
+        const d = await api(env, tk, `/produtos?situacao=A&limit=100&offset=${offset}`);
+        feitas++;
+        const itens = (d && d.itens) || [];
+        const stmts = [];
+        for (const p of itens) {
+          if (p.tipoVariacao === 'P' || p.tipo === 'K') continue; // pai de variação / kit: o estoque está nos filhos
+          const nome = String(p.descricao || '').replace(/\s+/g, ' ').trim();
+          const sku = String(p.sku || '').trim();
+          if (!nome || !sku) continue;
+          stmts.push(env.DB.prepare(
+            `INSERT INTO produtos (id, sku, nome, preco, tipo, cat, marca, ciclo, atualizado) VALUES (?,?,?,?,?,?,?,?,?)
+             ON CONFLICT(id) DO UPDATE SET sku=excluded.sku, nome=excluded.nome, preco=excluded.preco, tipo=excluded.tipo,
+             cat=excluded.cat, marca=excluded.marca, ciclo=excluded.ciclo`
+          ).bind(p.id, sku, nome, Number(p.precos?.preco) || 0, p.tipo || '', categoria(nome, sku), marca(nome, sku), ciclo, agora));
+        }
+        if (stmts.length) await env.DB.batch(stmts);
+        offset += itens.length;
+        if (itens.length < 100) {
+          await setCfg(env.DB, 'fase', 'estoque');
+          await setCfg(env.DB, 'cursor', '0');
+          await setCfg(env.DB, 'offset', '0');
+          return json({ ok: true, fase: 'lista→estoque', produtos: offset });
+        }
+      }
+      await setCfg(env.DB, 'offset', String(offset));
+      return json({ ok: true, fase: 'lista', offset });
+    }
+
+    // fase estoque
+    const cursor = Number(await getCfg(env.DB, 'cursor') || 0);
+    const { results } = await env.DB.prepare('SELECT id FROM produtos WHERE id > ? ORDER BY id LIMIT ?').bind(cursor, ORCAMENTO).all();
+    let ultimo = cursor;
+    for (let i = 0; i < results.length; i += PARALELO) {
+      const lote = results.slice(i, i + PARALELO);
+      const resp = await Promise.all(lote.map(r => api(env, tk, `/estoque/${r.id}`).catch(e => { if (e.limite) throw e; return undefined; })));
+      const stmts = [];
+      lote.forEach((r, j) => {
+        const e = resp[j];
+        if (e === undefined) return;
+        const disp = e ? Number(e.disponivel ?? e.saldo ?? 0) : 0;
+        stmts.push(env.DB.prepare('UPDATE produtos SET estoque=?, atualizado=? WHERE id=?').bind(disp, agora, r.id));
+      });
+      if (stmts.length) await env.DB.batch(stmts);
+      ultimo = lote[lote.length - 1].id;
+    }
+    if (results.length < ORCAMENTO) {
+      await env.DB.prepare('DELETE FROM produtos WHERE ciclo < ?').bind(ciclo).run();
+      await setCfg(env.DB, 'ciclo', String(ciclo + 1));
+      await setCfg(env.DB, 'fase', 'lista');
+      await setCfg(env.DB, 'carga_completa', '1');
+      await setCfg(env.DB, 'ultimo_erro', '');
+      return json({ ok: true, fase: 'estoque→fim', ciclo });
+    }
+    await setCfg(env.DB, 'cursor', String(ultimo));
+    return json({ ok: true, fase: 'estoque', cursor: ultimo });
+  } catch (e) {
+    await setCfg(env.DB, 'ultimo_erro', new Date().toISOString() + ' ' + String(e.message || e)).catch(() => {});
+    return json({ ok: false, erro: String(e.message || e) }, e.limite ? 429 : 500);
+  }
+}

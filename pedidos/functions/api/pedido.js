@@ -6,6 +6,8 @@
 //   SHEETS_KEY   chave secreta combinada com o Apps Script (texto aleatório longo)
 //   WHATSAPP     número da loja com DDI, só dígitos (ex.: 5515996949007)
 
+import { carregarCatalogo } from './catalogo.js';
+
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const limpa = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
@@ -33,7 +35,7 @@ export async function onRequestPost({ request, env }) {
   if (!Array.isArray(body.itens) || !body.itens.length || body.itens.length > 80) return json({ erro: 'Sua comanda está vazia.' }, 400);
 
   // Preço e estoque vêm sempre do catálogo do servidor, nunca do navegador.
-  const cat = await fetch(new URL('/catalogo.json', request.url)).then(r => r.json());
+  const { itens: cat } = await carregarCatalogo(env, request);
   const porSku = new Map(cat.map(p => [p.s, p]));
   const itens = [];
   for (const i of body.itens) {

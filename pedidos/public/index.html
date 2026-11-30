@@ -167,7 +167,7 @@ document.getElementById('f').addEventListener('submit',async e=>{e.preventDefaul
  cart={};render();slip()});
 function alertBox(m){let el=document.getElementById('err');if(!el){el=document.createElement('p');el.id='err';el.className='note';el.style.color='#b00020';el.style.fontWeight='700';document.getElementById('f').appendChild(el)}el.textContent=m}
 chips(document.getElementById('cats'),CATS,()=>cat,v=>cat=v);chips(document.getElementById('brands'),BRANDS,()=>brand,v=>brand=v);slip();
-fetch('catalogo.json').then(r=>r.json()).then(j=>{data=j.map(p=>({...p,k:norm(p.n+' '+p.s)}));render()}).catch(()=>{document.getElementById('count').textContent='Não consegui carregar o estoque agora.'});
+fetch('/api/catalogo').then(r=>r.json()).then(j=>{data=j.map(p=>({...p,k:norm(p.n+' '+p.s)}));render()}).catch(()=>{document.getElementById('count').textContent='Não consegui carregar o estoque agora.'});
 fetch('/api/config').then(r=>r.json()).then(c=>{FOTOS=!!c.fotos;if(c.whats)WHATS=c.whats;render()}).catch(()=>{});
 }
 </script>

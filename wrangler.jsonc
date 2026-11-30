@@ -1,0 +1,8 @@
+// Worker "projetofly": só agenda a atualização do estoque do site de pedidos.
+// O site em si é o projeto Pages (pasta pedidos/).
+{
+  "name": "projetofly",
+  "main": "cron/worker.js",
+  "compatibility_date": "2026-11-01",
+  "triggers": { "crons": ["* * * * *"] }
+}

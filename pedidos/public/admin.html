@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel do site FLY</title>
+<style>
+body{margin:0;background:#f3f3f1;color:#16171a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 18px}
+h1{font-size:30px;margin:0 0 6px}
+p.sub{color:#5d6168;margin:0 0 24px}
+.card{background:#fff;border:1px solid #dcdcd8;border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+input{font:16px system-ui;padding:12px;border:1.5px solid #888;border-radius:8px}
+button{height:48px;border:0;border-radius:10px;background:#16171a;color:#fff;font:700 16px system-ui;padding:0 18px;cursor:pointer;margin-top:12px}
+button.y{background:#ffd21f;color:#16171a}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+dt{color:#5d6168}dd{margin:0;font-weight:600}
+.ok{color:#127a3e}.no{color:#b00020}
+</style>
+</head>
+<body>
+<main>
+<h1>Painel do site FLY</h1>
+<p class="sub">Conexão com o Olist e andamento da atualização do estoque.</p>
+<div class="card">
+ <label>Senha do painel (ADMIN_KEY)<input id="key" type="password" autocomplete="current-password"></label>
+ <button id="ver">Ver situação</button>
+</div>
+<div class="card" id="st" hidden><dl id="dl"></dl></div>
+<form class="card" method="post" action="/api/olist/login" id="fl">
+ <input type="hidden" name="key" id="key2">
+ <p style="margin:0">Liga o site à conta Olist da FLY (só leitura). O Olist vai pedir para você entrar e autorizar.</p>
+ <button class="y" type="submit">Conectar ao Olist</button>
+</form>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+$('fl').addEventListener('submit',()=>{$('key2').value=$('key').value});
+$('ver').onclick=async()=>{
+ const r=await fetch('/api/sync?key='+encodeURIComponent($('key').value));
+ const d=await r.json();$('st').hidden=false;
+ if(!r.ok){$('dl').innerHTML='<dt>Erro</dt><dd class="no">Senha incorreta</dd>';return}
+ const linhas=[['Olist',d.conectado?'Conectado':'Não conectado',d.conectado],['Catálogo do site',d.cargaCompleta?'Vindo do Olist (ao vivo)':'Arquivo antigo (primeira carga em andamento)',d.cargaCompleta],
+ ['Produtos no banco',d.produtos],['Com estoque',d.comEstoque],['Fase',d.fase==='lista'?'Lendo produtos e preços ('+d.offset+')':'Conferindo estoque ('+(d.estoqueConferido||0)+' de '+d.produtos+')'],
+ ['Volta completa nº',d.ciclo],['Último passo',d.ultimoPasso?new Date(d.ultimoPasso).toLocaleString('pt-BR'):'—'],['Último erro',d.ultimoErro||'nenhum']];
+ $('dl').innerHTML=linhas.map(([a,b,c])=>`<dt>${a}</dt><dd class="${c===true?'ok':c===false?'no':''}"></dd>`).join('');
+ [...$('dl').querySelectorAll('dd')].forEach((dd,i)=>dd.textContent=String(linhas[i][1]));
+};
+}
+</script>
+</body>
+</html>
