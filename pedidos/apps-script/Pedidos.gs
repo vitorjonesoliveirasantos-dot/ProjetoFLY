@@ -67,7 +67,7 @@ function siteGravarPrincipal(ss, p) {
   // Cliente cadastrado: usa o número dele (frete e bairro saem das fórmulas). Sem cadastro: NOVO.
   aba.getRange(linha, 1, 1, 3).setValues([[c ? c.numero : 'NOVO', 'SITE', p.hora]]); // Cliente, Atendente, OK Cliente
   const extra = c ? '' : ' NOVO: ' + p.nome + ' ' + p.fone;
-  aba.getRange(linha, 6).setValue((retirada ? 'Retirada ' : '') + 'SITE ' + p.numero + extra); // Imprimir
+  aba.getRange(linha, 6).setValue((retirada ? 'Retirada ' : '') + 'SITE ' + p.numero + (p.obs ? ' – ' + p.obs : '') + extra); // Imprimir
   aba.getRange(linha, 10).setValue('NP');                                                 // Pagamento
   // Endereço diferente só quando o digitado não bate com o do cadastro.
   if (!retirada && (!c || !siteMesmoEndereco(c.endereco, p.endereco))) {
