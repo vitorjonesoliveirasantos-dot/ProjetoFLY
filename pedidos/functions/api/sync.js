@@ -87,12 +87,14 @@ export async function onRequestPost({ env }) {
     }
 
     // Clientes numerados ainda sem telefone lido: busca o detalhe (até 40 por passo).
-    const semDet = await env.DB.prepare("SELECT id FROM contatos WHERE numero<>'' AND det IS NULL ORDER BY id LIMIT ?").bind(ORCAMENTO - feitas).all();
+    // Devagar (20 por passo, 2 de cada vez): o Olist corta com 429 quando passa do limite.
+    const semDet = await env.DB.prepare("SELECT id FROM contatos WHERE numero<>'' AND det IS NULL ORDER BY id LIMIT 20").all();
     if (semDet.results.length) {
       const ids = semDet.results.map(r => r.id);
-      for (let i = 0; i < ids.length; i += PARALELO) {
-        const lote = ids.slice(i, i + PARALELO);
-        const resp = await Promise.all(lote.map(id => api(env, tk, `/contatos/${id}`).catch(e => { if (e.limite) throw e; return undefined; })));
+      for (let i = 0; i < ids.length; i += 2) {
+        const lote = ids.slice(i, i + 2);
+        let parou = false;
+        const resp = await Promise.all(lote.map(id => api(env, tk, `/contatos/${id}`).catch(e => { if (e.limite) parou = true; return undefined; })));
         const stmts = [];
         lote.forEach((id, j) => {
           const c = resp[j];
@@ -104,6 +106,7 @@ export async function onRequestPost({ env }) {
             bairro=CASE WHEN ?<>'' THEN ? ELSE bairro END, det=? WHERE id=?`).bind(fonesDe(c), end, end, e.bairro || '', e.bairro || '', ciclo, id));
         });
         if (stmts.length) await env.DB.batch(stmts);
+        if (parou) return json({ ok: true, fase: 'contatos-detalhe', pausa: 'limite do Olist' });
       }
       return json({ ok: true, fase: 'contatos-detalhe', lidos: ids.length });
     }

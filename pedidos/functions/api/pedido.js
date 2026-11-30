@@ -7,7 +7,7 @@
 //   WHATSAPP     número da loja com DDI, só dígitos (ex.: 5515996949007)
 
 import { carregarCatalogo } from './catalogo.js';
-import { schema, acharCliente } from '../_lib/olist.js';
+import { schema, acharCliente, acharClienteOlist } from '../_lib/olist.js';
 
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const limpa = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env }) {
   // Identifica o cliente pelo telefone nos contatos do Olist (número na frente do nome).
   let cliente = null;
   if (env.DB) {
-    try { await schema(env.DB); cliente = await acharCliente(env.DB, fone); } catch (e) { console.log('cliente', e); }
+    try { await schema(env.DB); cliente = await acharCliente(env.DB, fone); if (!cliente) cliente = await acharClienteOlist(env, fone); } catch (e) { console.log('cliente', e); }
   }
   const pedido = { numero, data, hora, nome, fone, entrega, endereco, pagamento, obs, itens, total, cliente };
 

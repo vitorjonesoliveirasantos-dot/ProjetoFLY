@@ -163,3 +163,25 @@ export async function acharCliente(db, fone) {
   const r = comDdd || (semDdd.length === 1 ? semDdd[0] : null);
   return r && r.numero ? { numero: r.numero, nome: r.nome, endereco: r.endereco, bairro: r.bairro } : null;
 }
+
+// Plano B na hora do pedido: pergunta ao Olist pelo celular (o banco local pode ainda
+// não ter o telefone daquele cliente). Só aceita cadastro com número na frente do nome.
+export async function acharClienteOlist(env, fone) {
+  const tk = await token(env);
+  const d = digitos(fone);
+  if (!tk || d.length < 10) return null;
+  const ddd = d.slice(0, 2), n = d.slice(2);
+  const fmt = n.length === 9 ? `(${ddd}) ${n.slice(0, 5)}-${n.slice(5)}` : `(${ddd}) ${n.slice(0, 4)}-${n.slice(4)}`;
+  for (const v of [fmt, d]) {
+    const r = await api(env, tk, '/contatos?limit=5&celular=' + encodeURIComponent(v)).catch(() => null);
+    for (const c of (r && r.itens) || []) {
+      if (!fonesDe(c).includes(' ' + chaveFone(d) + ' ')) continue;
+      const { numero, nome } = separarNumero(c.nome, c.codigo);
+      if (!numero) continue;
+      const e = c.endereco || {};
+      if (env.DB) await env.DB.prepare('UPDATE contatos SET fones=? WHERE id=?').bind(fonesDe(c), c.id).run().catch(() => {});
+      return { numero, nome, endereco: [e.endereco, e.numero].filter(Boolean).join(', '), bairro: e.bairro || '' };
+    }
+  }
+  return null;
+}
