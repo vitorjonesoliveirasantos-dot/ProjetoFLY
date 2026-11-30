@@ -25,6 +25,8 @@ button.s{background:#16171a}
 .locs button{height:auto;padding:8px 12px;background:#fff;color:#16171a;border:1.5px solid #16171a;font:600 14px system-ui}
 .locs button.on{background:#16171a;color:#fff}
 .locs small{font-weight:400;opacity:.7;margin-left:6px}
+.row i{display:none}
+@media print{.bar,.locs,.info,p.sub,h1{display:none}body{background:#fff}main{padding:0}.grp{border:1px solid #999;break-inside:auto}.grp h2{background:#fff;color:#000;border-bottom:2px solid #000}.row{grid-template-columns:90px 1fr 50px 90px;font-size:12px;padding:5px 8px}.row i{display:block;border-bottom:1px solid #000}}
 @media(max-width:520px){.row{grid-template-columns:80px 1fr 44px}}
 </style>
 </head>
@@ -37,6 +39,7 @@ button.s{background:#16171a}
  <input id="q" placeholder="Ex.: A3, GAVETA 2, i5288, Moto G53">
  <button id="b">Buscar</button>
  <button class="s" id="csv">Baixar CSV</button>
+ <button class="s" id="pr">Imprimir p/ inventário</button>
 </div>
 <div class="info" id="info"></div>
 <div id="locs" class="locs"></div>
@@ -58,7 +61,7 @@ async function busca(){
  const g=new Map();
  for(const p of dados){const k=(p.local||'').trim()||'Sem localização';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
  $('info').textContent=dados.length+' produtos em '+g.size+' localizações · '+d.semLocal+' produtos do catálogo sem localização no Olist';
- $('out').innerHTML=[...g].map(([k,ps])=>`<div class="grp"><h2><span>${esc(k)}</span><span>${ps.length}</span></h2>`+ps.map(p=>`<div class="row"><span>${esc(p.sku)}</span><span>${esc(p.nome)}</span><b class="${p.estoque>0?'':'z'}">${esc(p.estoque)}</b></div>`).join('')+'</div>').join('');
+ $('out').innerHTML=[...g].map(([k,ps])=>`<div class="grp"><h2><span>${esc(k)}</span><span>${ps.length}</span></h2>`+ps.map(p=>`<div class="row"><span>${esc(p.sku)}</span><span>${esc(p.nome)}</span><b class="${p.estoque>0?'':'z'}">${esc(p.estoque)}</b><i></i></div>`).join('')+'</div>').join('');
 }
 async function locais(){
  try{localStorage.setItem('flyk',$('key').value)}catch(e){}
@@ -70,9 +73,10 @@ async function locais(){
 }
 $('locs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;[...$('locs').children].forEach(x=>x.classList.toggle('on',x===b));
  const r=await fetch('/api/local?key='+encodeURIComponent($('key').value)+'&local='+encodeURIComponent(b.dataset.l));const d=await r.json();dados=d.itens;
- $('out').innerHTML=`<div class="grp"><h2><span>${esc(b.dataset.l)}</span><span>${dados.length}</span></h2>`+dados.map(p=>`<div class="row"><span>${esc(p.sku)}</span><span>${esc(p.nome)}</span><b class="${p.estoque>0?'':'z'}">${esc(p.estoque)}</b></div>`).join('')+'</div>';$('out').scrollIntoView({behavior:'smooth'})});
+ $('out').innerHTML=`<div class="grp"><h2><span>${esc(b.dataset.l)}</span><span>${dados.length}</span></h2>`+dados.map(p=>`<div class="row"><span>${esc(p.sku)}</span><span>${esc(p.nome)}</span><b class="${p.estoque>0?'':'z'}">${esc(p.estoque)}</b><i></i></div>`).join('')+'</div>';$('out').scrollIntoView({behavior:'smooth'})});
 $('key').addEventListener('change',locais);
 if($('key').value)locais();
+$('pr').onclick=()=>{if(!dados.length){alert;return}window.print()};
 $('b').onclick=busca;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')busca()});
 $('csv').onclick=()=>{if(!dados.length)return;const l=[['Localizacao','SKU','Produto','Estoque'],...dados.map(p=>[p.local||'',p.sku,p.nome,p.estoque])].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+l],{type:'text/csv'}));a.download='localizacao-estoque.csv';a.click()};
 }
