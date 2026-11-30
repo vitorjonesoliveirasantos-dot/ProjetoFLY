@@ -144,13 +144,14 @@ export async function onRequestPost({ env }) {
       return json({ ok: true, fase: 'lista', offset });
     }
 
-    // fase estoque
+    // fase estoque (devagar: o Olist corta com 429; o avanço é salvo a cada lote)
     const cursor = Number(await getCfg(env.DB, 'cursor') || 0);
-    const { results } = await env.DB.prepare('SELECT id FROM produtos WHERE id > ? ORDER BY id LIMIT ?').bind(cursor, ORCAMENTO).all();
-    let ultimo = cursor;
-    for (let i = 0; i < results.length; i += PARALELO) {
-      const lote = results.slice(i, i + PARALELO);
-      const resp = await Promise.all(lote.map(r => api(env, tk, `/estoque/${r.id}`).catch(e => { if (e.limite) throw e; return undefined; })));
+    const { results } = await env.DB.prepare('SELECT id FROM produtos WHERE id > ? ORDER BY id LIMIT 24').bind(cursor).all();
+    let ultimo = cursor, parou = false;
+    for (let i = 0; i < results.length && !parou; i += 3) {
+      const lote = results.slice(i, i + 3);
+      const resp = await Promise.all(lote.map(r => api(env, tk, `/estoque/${r.id}`).catch(e => { if (e.limite) parou = true; return undefined; })));
+      if (resp.some(x => x === undefined) && parou) break;
       const stmts = [];
       lote.forEach((r, j) => {
         const e = resp[j];
@@ -161,8 +162,10 @@ export async function onRequestPost({ env }) {
       });
       if (stmts.length) await env.DB.batch(stmts);
       ultimo = lote[lote.length - 1].id;
+      await setCfg(env.DB, 'cursor', String(ultimo));
     }
-    if (results.length < ORCAMENTO) {
+    if (parou) return json({ ok: true, fase: 'estoque', cursor: ultimo, pausa: 'limite do Olist' });
+    if (results.length < 24) {
       await env.DB.prepare('DELETE FROM produtos WHERE ciclo < ?').bind(ciclo).run();
       await setCfg(env.DB, 'ciclo', String(ciclo + 1));
       await setCfg(env.DB, 'fase', 'lista');
@@ -170,7 +173,6 @@ export async function onRequestPost({ env }) {
       await setCfg(env.DB, 'ultimo_erro', '');
       return json({ ok: true, fase: 'estoque→fim', ciclo });
     }
-    await setCfg(env.DB, 'cursor', String(ultimo));
     return json({ ok: true, fase: 'estoque', cursor: ultimo });
   } catch (e) {
     await setCfg(env.DB, 'ultimo_erro', new Date().toISOString() + ' ' + String(e.message || e)).catch(() => {});
