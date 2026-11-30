@@ -25,6 +25,8 @@ export async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS contatos (
       id INTEGER PRIMARY KEY, numero TEXT, nome TEXT, fones TEXT, endereco TEXT, bairro TEXT, ciclo INTEGER)`),
   ]);
+  // Colunas novas (bancos já criados): data de atualização no Olist e se o detalhe já foi lido.
+  for (const c of ['atu TEXT', 'det INTEGER']) await db.prepare('ALTER TABLE contatos ADD COLUMN ' + c).run().catch(() => {});
   pronto = true;
 }
 
@@ -139,6 +141,15 @@ export function separarNumero(nome, codigo) {
   const m = String(nome || '').trim().match(/^(\d{1,6})\s*[-–.]?\s*(.*)$/);
   if (m) return { numero: m[1], nome: m[2] || m[1] };
   return { numero: /^\d{1,6}$/.test(String(codigo || '').trim()) ? String(codigo).trim() : '', nome: String(nome || '').trim() };
+}
+// Junta os telefones de um contato (lista ou detalhe do Olist) no formato " 8dig dddnum ... ".
+export function fonesDe(c) {
+  const fones = new Set();
+  for (const t of [c.celular, c.telefone, c.telefoneAdicional, ...(c.contatos || []).map(x => x.telefone)]) {
+    const k = chaveFone(t);
+    if (k) { fones.add(k); fones.add(digitos(t)); }
+  }
+  return ' ' + [...fones].join(' ') + ' ';
 }
 export async function acharCliente(db, fone) {
   const k = chaveFone(fone);

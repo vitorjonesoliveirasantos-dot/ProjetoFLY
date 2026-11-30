@@ -9,7 +9,7 @@
 //
 // GET /api/sync?key=ADMIN_KEY — mostra o andamento (usado pelo /admin.html).
 
-import { schema, getCfg, setCfg, token, api, categoria, marca, adminOk, digitos, chaveFone, separarNumero } from '../_lib/olist.js';
+import { schema, getCfg, setCfg, token, api, categoria, marca, adminOk, separarNumero, fonesDe } from '../_lib/olist.js';
 
 const ORCAMENTO = 40;
 const PARALELO = 5;
@@ -62,17 +62,16 @@ export async function onRequestPost({ env }) {
         const itens = (d && d.itens) || [];
         const stmts = itens.map(c => {
           const { numero, nome } = separarNumero(c.nome, c.codigo);
-          const fones = new Set();
-          for (const t of [c.celular, c.telefone, ...(c.contatos || []).map(x => x.telefone)]) {
-            const dg = digitos(t), k = chaveFone(t);
-            if (k) { fones.add(k); fones.add(dg); }
-          }
           const e = c.endereco || {};
           const end = [e.endereco, e.numero].filter(Boolean).join(', ');
-          return env.DB.prepare(`INSERT INTO contatos (id, numero, nome, fones, endereco, bairro, ciclo) VALUES (?,?,?,?,?,?,?)
-            ON CONFLICT(id) DO UPDATE SET numero=excluded.numero, nome=excluded.nome, fones=excluded.fones,
-            endereco=excluded.endereco, bairro=excluded.bairro, ciclo=excluded.ciclo`)
-            .bind(c.id, numero, nome, ' ' + [...fones].join(' ') + ' ', end, e.bairro || '', ciclo);
+          // A listagem do Olist costuma vir sem telefone: mantém o que o detalhe já trouxe
+          // e só volta a ler o detalhe quando o cadastro foi alterado no Olist.
+          return env.DB.prepare(`INSERT INTO contatos (id, numero, nome, fones, endereco, bairro, ciclo, atu) VALUES (?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET numero=excluded.numero, nome=excluded.nome,
+            fones=CASE WHEN trim(excluded.fones)<>'' THEN excluded.fones ELSE contatos.fones END,
+            endereco=excluded.endereco, bairro=excluded.bairro, ciclo=excluded.ciclo,
+            det=CASE WHEN contatos.atu IS excluded.atu THEN contatos.det ELSE NULL END, atu=excluded.atu`)
+            .bind(c.id, numero, nome, fonesDe(c), end, e.bairro || '', ciclo, c.dataAtualizacao || '');
         });
         if (stmts.length) await env.DB.batch(stmts);
         off += itens.length;
@@ -85,6 +84,28 @@ export async function onRequestPost({ env }) {
       }
       await setCfg(env.DB, 'contatos_offset', String(off));
       return json({ ok: true, fase: 'contatos', offset: off });
+    }
+
+    // Clientes numerados ainda sem telefone lido: busca o detalhe (até 40 por passo).
+    const semDet = await env.DB.prepare("SELECT id FROM contatos WHERE numero<>'' AND det IS NULL ORDER BY id LIMIT ?").bind(ORCAMENTO - feitas).all();
+    if (semDet.results.length) {
+      const ids = semDet.results.map(r => r.id);
+      for (let i = 0; i < ids.length; i += PARALELO) {
+        const lote = ids.slice(i, i + PARALELO);
+        const resp = await Promise.all(lote.map(id => api(env, tk, `/contatos/${id}`).catch(e => { if (e.limite) throw e; return undefined; })));
+        const stmts = [];
+        lote.forEach((id, j) => {
+          const c = resp[j];
+          if (c === undefined) return;
+          if (!c) { stmts.push(env.DB.prepare('UPDATE contatos SET det=? WHERE id=?').bind(ciclo, id)); return; }
+          const e = c.endereco || {};
+          const end = [e.endereco, e.numero].filter(Boolean).join(', ');
+          stmts.push(env.DB.prepare(`UPDATE contatos SET fones=?, endereco=CASE WHEN ?<>'' THEN ? ELSE endereco END,
+            bairro=CASE WHEN ?<>'' THEN ? ELSE bairro END, det=? WHERE id=?`).bind(fonesDe(c), end, end, e.bairro || '', e.bairro || '', ciclo, id));
+        });
+        if (stmts.length) await env.DB.batch(stmts);
+      }
+      return json({ ok: true, fase: 'contatos-detalhe', lidos: ids.length });
     }
 
     if (fase === 'lista') {
