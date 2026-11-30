@@ -6,6 +6,17 @@ export async function onRequestGet({ request, env }) {
   const u = new URL(request.url);
   if (!adminOk(env, u.searchParams.get('key'))) return Response.json({ erro: 'senha' }, { status: 401 });
   await schema(env.DB);
+  if (u.searchParams.has('lista')) {
+    const { results } = await env.DB.prepare(`SELECT local, COUNT(*) n, SUM(estoque > 0) com FROM produtos
+      WHERE local IS NOT NULL AND local<>'' GROUP BY local ORDER BY local`).all();
+    const semLocal = await env.DB.prepare(`SELECT COUNT(*) n FROM produtos WHERE local IS NULL OR local=''`).first('n');
+    return Response.json({ locais: results, semLocal }, { headers: { 'cache-control': 'no-store' } });
+  }
+  const exato = u.searchParams.get('local');
+  if (exato !== null) {
+    const { results } = await env.DB.prepare(`SELECT sku, nome, estoque, local FROM produtos WHERE local=? ORDER BY nome`).bind(exato).all();
+    return Response.json({ itens: results, semLocal: null }, { headers: { 'cache-control': 'no-store' } });
+  }
   const q = (u.searchParams.get('q') || '').trim();
   const like = '%' + q + '%';
   const { results } = q
