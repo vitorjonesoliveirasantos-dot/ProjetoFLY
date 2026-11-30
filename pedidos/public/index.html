@@ -71,7 +71,9 @@ label{font-size:13px;font-weight:600;display:grid;gap:4px}
 .slip input,.slip textarea,.slip select{font:16px Archivo,sans-serif;padding:10px 12px;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;background:#fff;color:#16171a;width:100%}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{display:flex;gap:8px;align-items:center;background:#fff;color:#16171a;border:1.5px solid rgba(0,0,0,.45);border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer}
-.opt input{width:auto;accent-color:#16171a}
+.opt input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;flex:none;border:2px solid #16171a;border-radius:50%;background:#fff;padding:0;cursor:pointer}
+.opt input:checked{background:radial-gradient(circle,#16171a 0 5px,#fff 5.5px)}
+.opt input:focus-visible{outline:2px solid #16171a;outline-offset:2px}
 .send{height:52px;border:0;border-radius:10px;background:#16171a;color:#fff;font:700 17px Archivo,sans-serif;cursor:pointer}
 .send:disabled{opacity:.45;cursor:not-allowed}
 .done{background:#fff;color:#16171a;border-radius:10px;padding:14px;font-size:15px}
