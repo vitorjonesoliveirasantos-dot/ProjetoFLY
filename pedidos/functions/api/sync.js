@@ -150,8 +150,9 @@ export async function onRequestPost({ env }) {
     const cursor = Number(await getCfg(env.DB, 'cursor') || 0);
     const { results } = await env.DB.prepare('SELECT id FROM produtos WHERE id > ? ORDER BY id LIMIT 24').bind(cursor).all();
     let ultimo = cursor, parou = false;
-    for (let i = 0; i < results.length && !parou; i += 3) {
-      const lote = results.slice(i, i + 3);
+    for (let i = 0; i < results.length && !parou; i += 1) {
+      if (i) await new Promise(r => setTimeout(r, 1500)); // uma consulta a cada 1,5 s
+      const lote = results.slice(i, i + 1);
       const resp = await Promise.all(lote.map(r => api(env, tk, `/estoque/${r.id}`).catch(e => { if (e.limite) parou = true; return undefined; })));
       if (resp.some(x => x === undefined) && parou) break;
       const stmts = [];
