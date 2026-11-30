@@ -3,8 +3,9 @@
  *
  * Como instalar (uma vez):
  * 1. Abra a planilha → Extensões → Apps Script.
- * 2. Apague o conteúdo e cole este arquivo inteiro.
- * 3. Troque CHAVE abaixo por um texto aleatório longo (o mesmo que vai em SHEETS_KEY no Cloudflare).
+ * 2. NÃO apague seus macros: clique no + ao lado de "Arquivos" → Script,
+ *    dê o nome PedidosSite e cole este arquivo inteiro nesse arquivo novo.
+ * 3. Troque SITE_CHAVE abaixo por um texto aleatório longo (o mesmo que vai em SHEETS_KEY no Cloudflare).
  * 4. Implantar → Nova implantação → tipo "App da Web"
  *    - Executar como: Eu
  *    - Quem pode acessar: Qualquer pessoa
@@ -17,27 +18,31 @@
  *   (frete e bairro) não são tocadas.
  */
 
-const CHAVE = 'TROQUE-POR-UM-TEXTO-ALEATORIO-LONGO';
-const ESCREVER_PRINCIPAL = true;
+const SITE_CHAVE = 'TROQUE-POR-UM-TEXTO-ALEATORIO-LONGO';
+const SITE_ESCREVER_PRINCIPAL = true;
+const SITE_PLANILHA_ID = '1kd0GDgA-m957LYi2PwigDfPYYsjmXMegxdwdNAdeuYQ';
 
 function doPost(e) {
   let dados;
-  try { dados = JSON.parse(e.postData.contents); } catch (err) { return resposta({ ok: false, erro: 'json' }); }
-  if (!dados || dados.chave !== CHAVE) return resposta({ ok: false, erro: 'chave' });
+  try { dados = JSON.parse(e.postData.contents); } catch (err) { return siteResposta({ ok: false, erro: 'json' }); }
+  if (!dados || dados.chave !== SITE_CHAVE) return siteResposta({ ok: false, erro: 'chave' });
   const p = dados.pedido;
-  const lock = LockService.getDocumentLock();
-  lock.waitLock(20000);
+  const lock = LockService.getScriptLock();
   try {
+    lock.waitLock(20000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    gravarPedidosSite(ss, p);
-    if (ESCREVER_PRINCIPAL) gravarPrincipal(ss, p);
+    siteGravarPedidosSite(ss, p);
+    if (SITE_ESCREVER_PRINCIPAL) siteGravarPrincipal(ss, p);
+    return siteResposta({ ok: true });
+  } catch (err) {
+    console.error('Pedido do site ' + (p && p.numero) + ': ' + (err && err.stack || err));
+    return siteResposta({ ok: false, erro: String(err && err.message || err) });
   } finally {
-    lock.releaseLock();
+    try { lock.releaseLock(); } catch (e) {}
   }
-  return resposta({ ok: true });
 }
 
-function gravarPedidosSite(ss, p) {
+function siteGravarPedidosSite(ss, p) {
   let aba = ss.getSheetByName('Pedidos Site');
   if (!aba) {
     aba = ss.insertSheet('Pedidos Site');
@@ -45,22 +50,43 @@ function gravarPedidosSite(ss, p) {
     aba.setFrozenRows(1);
   }
   const itens = p.itens.map(i => `${i.qtd}x ${i.sku} ${i.nome}`).join('\n');
-  aba.appendRow([p.data, p.hora, p.numero, p.nome, "'" + p.fone, p.entrega, p.endereco, p.pagamento, itens, p.total, p.obs, '', 'Novo']);
+  const c = p.cliente;
+  const nome = c ? c.nome + (siteNorm(c.nome) !== siteNorm(p.nome) ? ' (digitou: ' + p.nome + ')' : '') : p.nome + ' (NOVO)';
+  aba.appendRow([p.data, p.hora, p.numero, nome, "'" + p.fone, p.entrega, p.endereco, p.pagamento, itens, p.total, p.obs, c ? c.numero : 'NOVO', 'Novo']);
 }
 
-function gravarPrincipal(ss, p) {
+function siteGravarPrincipal(ss, p) {
   const aba = ss.getSheetByName('Principal');
   if (!aba) return;
-  const colA = aba.getRange(2, 1, Math.max(aba.getLastRow(), 2), 1).getValues();
-  let linha = colA.findIndex(r => String(r[0]).trim() === '') + 2;
-  if (linha < 2) linha = aba.getLastRow() + 1;
+  const ultima = Math.max(aba.getLastRow(), 2);
+  const colA = aba.getRange(2, 1, ultima - 1, 1).getValues();
+  const vazia = colA.findIndex(r => String(r[0]).trim() === '');
+  const linha = vazia >= 0 ? vazia + 2 : ultima + 1;
   const retirada = p.entrega !== 'Motoboy';
-  aba.getRange(linha, 1, 1, 3).setValues([['SITE', 'SITE', p.hora]]);           // Cliente, Atendente, OK Cliente
-  aba.getRange(linha, 6).setValue((retirada ? 'Retirada ' : '') + 'SITE ' + p.numero); // Imprimir
-  aba.getRange(linha, 10).setValue('NP');                                         // Pagamento
-  if (!retirada) aba.getRange(linha, 12, 1, 2).setValues([['Sim', p.endereco]]); // Endereço diferente / novo
+  const c = p.cliente;
+  // Cliente cadastrado: usa o número dele (frete e bairro saem das fórmulas). Sem cadastro: NOVO.
+  aba.getRange(linha, 1, 1, 3).setValues([[c ? c.numero : 'NOVO', 'SITE', p.hora]]); // Cliente, Atendente, OK Cliente
+  const extra = c ? '' : ' NOVO: ' + p.nome + ' ' + p.fone;
+  aba.getRange(linha, 6).setValue((retirada ? 'Retirada ' : '') + 'SITE ' + p.numero + extra); // Imprimir
+  aba.getRange(linha, 10).setValue('NP');                                                 // Pagamento
+  // Endereço diferente só quando o digitado não bate com o do cadastro.
+  if (!retirada && (!c || !siteMesmoEndereco(c.endereco, p.endereco))) {
+    aba.getRange(linha, 12, 1, 2).setValues([['Sim', p.endereco]]);
+  }
 }
 
-function resposta(obj) {
+function siteNorm(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function siteMesmoEndereco(cad, dig) {
+  const a = siteNorm(cad), b = siteNorm(dig);
+  if (!a || !b) return false;
+  const rua = a.replace(/\d+$/, '').slice(0, 12);
+  const num = (String(cad).match(/\d+/) || [''])[0];
+  return b.includes(rua) && (!num || String(dig).includes(num));
+}
+
+function siteResposta(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }

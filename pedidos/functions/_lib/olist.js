@@ -22,6 +22,8 @@ export async function schema(db) {
       id INTEGER PRIMARY KEY, sku TEXT, nome TEXT, preco REAL, tipo TEXT,
       estoque REAL DEFAULT 0, cat TEXT, marca TEXT, img TEXT, ciclo INTEGER, atualizado INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS produtos_sku ON produtos(sku)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS contatos (
+      id INTEGER PRIMARY KEY, numero TEXT, nome TEXT, fones TEXT, endereco TEXT, bairro TEXT, ciclo INTEGER)`),
   ]);
   pronto = true;
 }
@@ -119,4 +121,34 @@ export function marca(nome, sku = '') {
   if (/\bmoto\b|motorola/.test(l) || /^M\d/.test(sku)) return 'Motorola';
   if (/samsung|galaxy|\b[amsj]\d{1,3}\b/.test(l) || /^S\d/.test(sku)) return 'Samsung';
   return 'Outras';
+}
+
+// Telefones: só dígitos, sem o 55 do país. Guarda os 8 últimos dígitos de cada número,
+// que é o que bate mesmo quando um tem o 9 extra ou o DDD e o outro não.
+export function digitos(t) {
+  let d = String(t || '').replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  return d;
+}
+export function chaveFone(t) {
+  const d = digitos(t);
+  return d.length >= 8 ? d.slice(-8) : '';
+}
+// "4389 Fulano de Tal" → { numero: '4389', nome: 'Fulano de Tal' }
+export function separarNumero(nome, codigo) {
+  const m = String(nome || '').trim().match(/^(\d{1,6})\s*[-–.]?\s*(.*)$/);
+  if (m) return { numero: m[1], nome: m[2] || m[1] };
+  return { numero: /^\d{1,6}$/.test(String(codigo || '').trim()) ? String(codigo).trim() : '', nome: String(nome || '').trim() };
+}
+export async function acharCliente(db, fone) {
+  const k = chaveFone(fone);
+  if (!k) return null;
+  const { results } = await db.prepare("SELECT numero, nome, endereco, bairro, fones FROM contatos WHERE fones LIKE ? LIMIT 5").bind('% ' + k + ' %').all();
+  if (!results.length) return null;
+  const ddd = digitos(fone).length >= 10 ? digitos(fone).slice(0, 2) : '';
+  const comDdd = results.find(r => !ddd || r.fones.includes(' ' + ddd + k + ' ') || r.fones.includes(' ' + ddd + '9' + k + ' '));
+  // Sem DDD que confirme: só aceita se o cadastro guardou o número sem DDD.
+  const semDdd = results.filter(r => !r.fones.trim().split(' ').some(f => f.length >= 10 && f.endsWith(k)));
+  const r = comDdd || (semDdd.length === 1 ? semDdd[0] : null);
+  return r && r.numero ? { numero: r.numero, nome: r.nome, endereco: r.endereco, bairro: r.bairro } : null;
 }

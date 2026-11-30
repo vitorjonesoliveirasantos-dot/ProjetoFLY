@@ -9,7 +9,7 @@
 //
 // GET /api/sync?key=ADMIN_KEY — mostra o andamento (usado pelo /admin.html).
 
-import { schema, getCfg, setCfg, token, api, categoria, marca, adminOk } from '../_lib/olist.js';
+import { schema, getCfg, setCfg, token, api, categoria, marca, adminOk, digitos, chaveFone, separarNumero } from '../_lib/olist.js';
 
 const ORCAMENTO = 40;
 const PARALELO = 5;
@@ -52,6 +52,40 @@ export async function onRequestPost({ env }) {
     const ciclo = Number(await getCfg(env.DB, 'ciclo') || 1);
     const fase = (await getCfg(env.DB, 'fase')) || 'lista';
     let feitas = 0;
+
+    // Uma vez por volta: copia os contatos do Olist (número do cliente, telefones, endereço).
+    if ((await getCfg(env.DB, 'contatos_ciclo')) !== String(ciclo)) {
+      let off = Number(await getCfg(env.DB, 'contatos_offset') || 0);
+      while (feitas < 8) {
+        const d = await api(env, tk, `/contatos?limit=100&offset=${off}`);
+        feitas++;
+        const itens = (d && d.itens) || [];
+        const stmts = itens.map(c => {
+          const { numero, nome } = separarNumero(c.nome, c.codigo);
+          const fones = new Set();
+          for (const t of [c.celular, c.telefone, ...(c.contatos || []).map(x => x.telefone)]) {
+            const dg = digitos(t), k = chaveFone(t);
+            if (k) { fones.add(k); fones.add(dg); }
+          }
+          const e = c.endereco || {};
+          const end = [e.endereco, e.numero].filter(Boolean).join(', ');
+          return env.DB.prepare(`INSERT INTO contatos (id, numero, nome, fones, endereco, bairro, ciclo) VALUES (?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO UPDATE SET numero=excluded.numero, nome=excluded.nome, fones=excluded.fones,
+            endereco=excluded.endereco, bairro=excluded.bairro, ciclo=excluded.ciclo`)
+            .bind(c.id, numero, nome, ' ' + [...fones].join(' ') + ' ', end, e.bairro || '', ciclo);
+        });
+        if (stmts.length) await env.DB.batch(stmts);
+        off += itens.length;
+        if (itens.length < 100) {
+          await env.DB.prepare('DELETE FROM contatos WHERE ciclo < ?').bind(ciclo).run();
+          await setCfg(env.DB, 'contatos_offset', '0');
+          await setCfg(env.DB, 'contatos_ciclo', String(ciclo));
+          return json({ ok: true, fase: 'contatos→ok', contatos: off });
+        }
+      }
+      await setCfg(env.DB, 'contatos_offset', String(off));
+      return json({ ok: true, fase: 'contatos', offset: off });
+    }
 
     if (fase === 'lista') {
       let offset = Number(await getCfg(env.DB, 'offset') || 0);
