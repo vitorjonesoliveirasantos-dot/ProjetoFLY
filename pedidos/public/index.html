@@ -41,7 +41,12 @@ main{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1f
 .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .row.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--y)}
 .nm{font-weight:600;line-height:1.3}
-.ph{width:56px;height:56px;border-radius:8px;background:var(--bg);object-fit:contain;border:1px solid var(--line)}
+.ph{width:56px;height:56px;border-radius:8px;background:var(--bg);object-fit:contain;border:1px solid var(--line);cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:20;background:rgba(10,10,12,.82);display:grid;place-items:center;padding:20px}
+.zoom figure{margin:0;background:var(--card);color:var(--ink);border-radius:14px;max-width:min(560px,100%);width:100%;overflow:hidden}
+.zoom img{display:block;width:100%;max-height:70vh;object-fit:contain;background:#fff}
+.zoom figcaption{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:14px 16px}
+.zoom .zx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#16171a;font:700 22px Archivo,sans-serif;cursor:pointer}
 .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:3px}
 .st{color:var(--ok);font-weight:600}.st.low{color:var(--low)}
 .pr{font:700 19px "Archivo Narrow",sans-serif;white-space:nowrap;text-align:right}
@@ -124,6 +129,7 @@ footer{max-width:1240px;margin:auto;color:var(--mute);font-size:14px;padding-blo
  </aside>
 </main>
 <footer class="pad">FLY Distribuidora · peças e acessórios para celular · Sorocaba/SP</footer>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Foto da peça"><button class="zx" id="zx" aria-label="Fechar">×</button><figure><img id="zimg" alt=""><figcaption><div><div class="nm" id="znm"></div><div class="meta"><span id="zsku"></span><span class="st" id="zst"></span></div></div><div style="display:grid;gap:8px;justify-items:end"><div class="pr" id="zpr"></div><button class="add" id="zadd">Adicionar</button></div></figcaption></figure></div>
 <div class="bar" id="bar"><span id="bartxt">0 peças · R$ 0,00</span><a href="#comanda">Ver comanda</a></div>
 
 <script>
@@ -141,7 +147,7 @@ function chips(el,arr,get,set){el.innerHTML=arr.map(a=>`<button class="chip" ari
 function filt(){const t=norm(document.getElementById('q').value).split(/\s+/).filter(Boolean);
  return data.filter(p=>(cat==='Todas'||p.c===cat)&&(brand==='Todas as marcas'||p.m===brand)&&t.every(w=>p.k.includes(w)))}
 function row(p){const q=cart[p.s]?.q||0;const low=p.e<=2;
- return `<div class="row${q?' on':''}"><img class="ph" loading="lazy" alt="" src="${FOTOS?'/api/foto?sku='+encodeURIComponent(p.s):PH}" onerror="this.src=PH_SRC"><div><div class="nm">${esc(p.n)}</div><div class="meta"><span>Cód. ${esc(p.s)}</span><span class="st${low?' low':''}">${low?'Últimas '+p.e:p.e+' em estoque'}</span></div></div>
+ return `<div class="row${q?' on':''}"><img class="ph" loading="lazy" alt="" data-z="${esc(p.s)}" src="${FOTOS?'/api/foto?sku='+encodeURIComponent(p.s):PH}" onerror="this.src=PH_SRC"><div><div class="nm">${esc(p.n)}</div><div class="meta"><span>Cód. ${esc(p.s)}</span><span class="st${low?' low':''}">${low?'Últimas '+p.e:p.e+' em estoque'}</span></div></div>
  <div class="pr">${brl(p.p)}</div><div class="ctl" data-s="${esc(p.s)}">${q?`<div class="step"><button data-d="-1" aria-label="Tirar uma">−</button><span>${q}</span><button data-d="1" aria-label="Pôr mais uma">+</button></div>`:`<button class="add" data-d="1">Adicionar</button>`}</div></div>`}
 function render(){const r=filt();document.getElementById('count').textContent=r.length?`${r.length} peças com estoque`:'';
  document.getElementById('list').innerHTML=r.length?r.slice(0,shown).map(row).join(''):'<div class="empty">Nenhuma peça encontrada. Tente só o modelo (ex.: “A15”) ou fale com a gente no WhatsApp.</div>';
@@ -152,6 +158,17 @@ function slip(){const it=Object.values(cart);const n=it.reduce((a,b)=>a+b.q,0),t
  document.getElementById('bartxt').textContent=`${n} ${n===1?'peça':'peças'} · ${brl(t)}`;document.getElementById('send').disabled=!n;return{n,t}}
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const s=b.parentElement.closest('[data-s]').dataset.s;
  const p=data.find(x=>x.s===s);const c=cart[s]||{s,n:p.n,p:p.p,q:0};c.q=Math.max(0,Math.min(p.e,c.q+ +b.dataset.d));if(c.q)cart[s]=c;else delete cart[s];render();slip()});
+document.getElementById('list').addEventListener('click',e=>{const im=e.target.closest('img[data-z]');if(!im)return;abrirFoto(im.dataset.z,im.src)});
+let zsku='';
+function abrirFoto(s,src){const p=data.find(x=>x.s===s);if(!p)return;zsku=s;const z=document.getElementById('zoom');
+ document.getElementById('zimg').src=src;document.getElementById('znm').textContent=p.n;document.getElementById('zsku').textContent='Cód. '+p.s;
+ const st=document.getElementById('zst');st.textContent=p.e<=2?'Últimas '+p.e:p.e+' em estoque';st.className='st'+(p.e<=2?' low':'');
+ document.getElementById('zpr').textContent=brl(p.p);const q=cart[s]?.q||0;document.getElementById('zadd').textContent=q?'Mais uma ('+q+' na comanda)':'Adicionar';z.hidden=false;document.getElementById('zx').focus()}
+function fecharFoto(){document.getElementById('zoom').hidden=true}
+document.getElementById('zx').onclick=fecharFoto;
+document.getElementById('zoom').addEventListener('click',e=>{if(e.target.id==='zoom')fecharFoto()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharFoto()});
+document.getElementById('zadd').onclick=()=>{const p=data.find(x=>x.s===zsku);if(!p)return;const c=cart[zsku]||{s:zsku,n:p.n,p:p.p,q:0};c.q=Math.min(p.e,c.q+1);cart[zsku]=c;render();slip();fecharFoto()};
 document.getElementById('more').onclick=()=>{shown+=60;render()};
 document.getElementById('q').addEventListener('input',()=>{shown=60;render()});
 document.querySelectorAll('input[name=ent]').forEach(r=>r.onchange=()=>{const m=document.querySelector('input[name=ent]:checked').value==='Motoboy';document.getElementById('endw').hidden=!m;document.getElementById('end').required=m});
