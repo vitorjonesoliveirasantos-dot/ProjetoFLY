@@ -87,13 +87,26 @@ async function passo({ env }) {
     for (let pag = 0; pag < 3; pag++) {
       const d = await api(env, tk, `/pedidos?dataInicial=${de}&dataFinal=${ate}&limit=100&offset=${pag * 100}`);
       const itens = (d && d.itens) || [];
-      const stmts = itens.map(p => env.DB.prepare(
-        `INSERT INTO vendas (id, numero, data, canal, situacao, valor, atu, det) VALUES (?,?,?,?,?,?,?,0)
-         ON CONFLICT(id) DO UPDATE SET numero=excluded.numero, data=excluded.data, canal=excluded.canal,
-         situacao=excluded.situacao, valor=excluded.valor,
-         det=CASE WHEN vendas.atu IS excluded.atu THEN vendas.det ELSE 0 END, atu=excluded.atu`
-      ).bind(p.id, String(p.numeroPedido ?? p.numero ?? ''), dataDe(p), canalDe(p), String(p.situacao ?? ''),
-        valorDe(p), String(p.dataAtualizacao || p.dataAlteracao || '')));
+      // Só grava pedido novo ou alterado (o plano grátis do D1 limita as gravações por dia).
+      const ids = itens.map(p => Number(p.id)).filter(Boolean);
+      const atuais = new Map();
+      for (let i = 0; i < ids.length; i += 90) {
+        const lote = ids.slice(i, i + 90);
+        const { results } = await env.DB.prepare(`SELECT id, data, canal, situacao, valor, atu FROM vendas WHERE id IN (${lote.map(() => '?').join(',')})`).bind(...lote).all();
+        for (const r of results) atuais.set(r.id, r);
+      }
+      const stmts = [];
+      for (const p of itens) {
+        const novo = { data: dataDe(p), canal: canalDe(p), situacao: String(p.situacao ?? ''), valor: valorDe(p), atu: String(p.dataAtualizacao || p.dataAlteracao || '') };
+        const a = atuais.get(Number(p.id));
+        if (a && a.data === novo.data && a.situacao === novo.situacao && a.atu === novo.atu) continue;
+        stmts.push(env.DB.prepare(
+          `INSERT INTO vendas (id, numero, data, canal, situacao, valor, atu, det) VALUES (?,?,?,?,?,?,?,0)
+           ON CONFLICT(id) DO UPDATE SET numero=excluded.numero, data=excluded.data, situacao=excluded.situacao,
+           valor=CASE WHEN excluded.valor>0 THEN excluded.valor ELSE vendas.valor END,
+           det=CASE WHEN vendas.atu IS excluded.atu THEN vendas.det ELSE 0 END, atu=excluded.atu`
+        ).bind(p.id, String(p.numeroPedido ?? p.numero ?? ''), novo.data, novo.canal, novo.situacao, novo.valor, novo.atu));
+      }
       if (stmts.length) await env.DB.batch(stmts);
       lidos += itens.length;
       if (itens.length < 100) break;
@@ -124,7 +137,7 @@ async function passo({ env }) {
       await env.DB.batch(stmts);
       detalhes++;
     }
-    await setCfg(env.DB, 'vendas_erro', '');
+    if (await getCfg(env.DB, 'vendas_erro')) await setCfg(env.DB, 'vendas_erro', '');
     return json({ ok: true, pedidos: lidos, detalhes, pausa: pausa || undefined });
   } catch (e) {
     await setCfg(env.DB, 'vendas_erro', new Date().toISOString() + ' ' + String(e.message || e)).catch(() => {});
