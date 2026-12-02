@@ -60,7 +60,12 @@ function valorDe(p) {
   return Number(p.valor ?? p.valorTotalPedido ?? p.total ?? p.totalPedido ?? 0) || 0;
 }
 
-export async function onRequestPost({ env }) {
+export async function onRequestPost(ctx) {
+  try { return await passo(ctx); }
+  catch (e) { return json({ ok: false, erro: 'falha: ' + String((e && e.message) || e).slice(0, 200) }, 500); }
+}
+
+async function passo({ env }) {
   if (!env.DB) return json({ erro: 'sem banco' }, 500);
   await schema(env.DB);
   await schemaVendas(env.DB);
