@@ -36,7 +36,8 @@ export async function getCfg(db, k) {
   return r ? r.v : null;
 }
 export async function setCfg(db, k, v) {
-  await db.prepare('INSERT INTO config (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, String(v)).run();
+  await db.prepare('INSERT INTO config (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE config.v IS NOT excluded.v').bind(k, String(v)).run();
+  // (o WHERE evita gravar de novo o mesmo valor: o plano grátis do D1 limita as gravações por dia)
 }
 
 export function adminOk(env, chave) {

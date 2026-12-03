@@ -51,10 +51,13 @@ export async function onRequestPost({ env }) {
     if (!tk) return json({ ok: false, erro: 'Olist não conectado' });
     const ciclo = Number(await getCfg(env.DB, 'ciclo') || 1);
     const fase = (await getCfg(env.DB, 'fase')) || 'lista';
+    // Dia de hoje (São Paulo) como número. Serve de "marca" nas linhas: produtos e contatos só
+    // são regravados quando mudam ou uma vez por dia, para caber no limite diário de gravações do D1.
+    const hoje = Math.floor((agora - 3 * 3600 * 1000) / 86400000);
     let feitas = 0;
 
-    // Uma vez por volta: copia os contatos do Olist (número do cliente, telefones, endereço).
-    if ((await getCfg(env.DB, 'contatos_ciclo')) !== String(ciclo)) {
+    // Uma vez por dia: copia os contatos do Olist (número do cliente, telefones, endereço).
+    if ((await getCfg(env.DB, 'contatos_dia')) !== String(hoje)) {
       let off = Number(await getCfg(env.DB, 'contatos_offset') || 0);
       while (feitas < 8) {
         const d = await api(env, tk, `/contatos?limit=100&offset=${off}`);
@@ -71,14 +74,14 @@ export async function onRequestPost({ env }) {
             fones=CASE WHEN trim(excluded.fones)<>'' THEN excluded.fones ELSE contatos.fones END,
             endereco=excluded.endereco, bairro=excluded.bairro, ciclo=excluded.ciclo,
             det=CASE WHEN contatos.atu IS excluded.atu THEN contatos.det ELSE NULL END, atu=excluded.atu`)
-            .bind(c.id, numero, nome, fonesDe(c), end, e.bairro || '', ciclo, c.dataAtualizacao || '');
+            .bind(c.id, numero, nome, fonesDe(c), end, e.bairro || '', hoje, c.dataAtualizacao || '');
         });
         if (stmts.length) await env.DB.batch(stmts);
         off += itens.length;
         if (itens.length < 100) {
-          await env.DB.prepare('DELETE FROM contatos WHERE ciclo < ?').bind(ciclo).run();
+          await env.DB.prepare('DELETE FROM contatos WHERE ciclo < ?').bind(hoje).run();
           await setCfg(env.DB, 'contatos_offset', '0');
-          await setCfg(env.DB, 'contatos_ciclo', String(ciclo));
+          await setCfg(env.DB, 'contatos_dia', String(hoje));
           return json({ ok: true, fase: 'contatos→ok', contatos: off });
         }
       }
@@ -117,6 +120,10 @@ export async function onRequestPost({ env }) {
 
     if (fase === 'lista') {
       let offset = Number(await getCfg(env.DB, 'offset') || 0);
+      // Marca da volta = dia em que a volta começou (a volta pode passar da meia-noite).
+      if (!offset) await setCfg(env.DB, 'marca_volta', String(hoje));
+      const marcaVolta = Number(await getCfg(env.DB, 'marca_volta') || hoje);
+      // (marca_volta só existe se a volta começou com este código; senão a limpeza do fim é pulada)
       while (feitas < 8) {
         const d = await api(env, tk, `/produtos?situacao=A&limit=100&offset=${offset}`);
         feitas++;
@@ -130,8 +137,11 @@ export async function onRequestPost({ env }) {
           stmts.push(env.DB.prepare(
             `INSERT INTO produtos (id, sku, nome, preco, tipo, cat, marca, ciclo, atualizado) VALUES (?,?,?,?,?,?,?,?,?)
              ON CONFLICT(id) DO UPDATE SET sku=excluded.sku, nome=excluded.nome, preco=excluded.preco, tipo=excluded.tipo,
-             cat=excluded.cat, marca=excluded.marca, ciclo=excluded.ciclo`
-          ).bind(p.id, sku, nome, Number(p.precos?.preco) || 0, p.tipo || '', categoria(nome, sku), marca(nome, sku), ciclo, agora));
+             cat=excluded.cat, marca=excluded.marca, ciclo=excluded.ciclo
+             WHERE produtos.sku IS NOT excluded.sku OR produtos.nome IS NOT excluded.nome OR produtos.preco IS NOT excluded.preco
+             OR produtos.tipo IS NOT excluded.tipo OR produtos.cat IS NOT excluded.cat OR produtos.marca IS NOT excluded.marca
+             OR produtos.ciclo IS NOT excluded.ciclo`
+          ).bind(p.id, sku, nome, Number(p.precos?.preco) || 0, p.tipo || '', categoria(nome, sku), marca(nome, sku), marcaVolta, agora));
         }
         if (stmts.length) await env.DB.batch(stmts);
         offset += itens.length;
@@ -161,15 +171,20 @@ export async function onRequestPost({ env }) {
         if (e === undefined) return;
         const disp = e ? Number(e.disponivel ?? e.saldo ?? 0) : 0;
         const local = e && e.localizacao ? String(e.localizacao).trim() : '';
-        stmts.push(env.DB.prepare('UPDATE produtos SET estoque=?, local=?, atualizado=? WHERE id=?').bind(disp, local, agora, r.id));
+        // Só grava quando o estoque ou a localização mudou.
+        stmts.push(env.DB.prepare('UPDATE produtos SET estoque=?1, local=?2, atualizado=?3 WHERE id=?4 AND (estoque IS NOT ?1 OR local IS NOT ?2)')
+          .bind(disp, local, agora, r.id));
       });
       if (stmts.length) await env.DB.batch(stmts);
       ultimo = lote[lote.length - 1].id;
-      await setCfg(env.DB, 'cursor', String(ultimo));
     }
+    if (ultimo !== cursor) await setCfg(env.DB, 'cursor', String(ultimo)); // avanço salvo uma vez por passo
     if (parou) return json({ ok: true, fase: 'estoque', cursor: ultimo, pausa: 'limite do Olist' });
     if (results.length < 24) {
-      await env.DB.prepare('DELETE FROM produtos WHERE ciclo < ?').bind(ciclo).run();
+      // Some do banco o que não apareceu na lista desde o começo desta volta.
+      // (Só quando a volta começou já com a marca, para não apagar o catálogo na primeira volta após a mudança.)
+      const marcaVolta = await getCfg(env.DB, 'marca_volta');
+      if (marcaVolta) await env.DB.prepare('DELETE FROM produtos WHERE ciclo < ?').bind(Number(marcaVolta)).run();
       await setCfg(env.DB, 'ciclo', String(ciclo + 1));
       await setCfg(env.DB, 'fase', 'lista');
       await setCfg(env.DB, 'carga_completa', '1');
