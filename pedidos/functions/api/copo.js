@@ -6,7 +6,7 @@
 
 import { adminOk } from '../_lib/olist.js';
 
-const CORES = ['Branco', 'Preto', 'Cinza', 'Azul Claro', 'Verde Água', 'Rosa Claro', 'Pink', 'Vermelho'];
+const CORES = ['Branco', 'Preto', 'Cinza', 'Azul claro', 'Verde', 'Rosa', 'Pink', 'Vermelho', 'Azul Claro', 'Verde Água', 'Rosa Claro'];
 const FONTES = ['01', '02', '03', '04', '05', '06', '07', '08'];
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
