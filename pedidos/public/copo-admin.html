@@ -30,8 +30,8 @@ async function carregar(codigo){
   const j=await r.json();$('fk').hidden=true;$('fb').hidden=false;
   $('msg').textContent=j.itens.length?'':(codigo?'Código não encontrado.':'Nenhuma personalização ainda.');
   $('lista').innerHTML=j.itens.map(i=>`<div class="c"><img loading="lazy" src="/api/copo?codigo=${esc(i.codigo)}&f=previa" alt=""><div>
-   <div class="cod">${esc(i.codigo)}</div><div class="m"><b>${esc(i.nome)}</b><br>Cor ${esc(i.cor)} · letra ${esc(i.fonte)}${i.coracao?' com coração':''}<br>${esc(i.mm)} mm · ${new Date(i.criado).toLocaleString('pt-BR')}</div>
-   <div class="r"><a class="b" href="/api/copo?key=${encodeURIComponent(key)}&codigo=${esc(i.codigo)}&f=svg">SVG LightBurn</a><a class="b l" target="_blank" href="/api/copo?codigo=${esc(i.codigo)}&f=previa">Prévia</a></div></div></div>`).join('');
+   <div class="cod">${esc(i.codigo)}</div><div class="m"><b>${esc(i.nome)}</b><br>Cor ${esc(i.cor)}${i.tipo==='arte'?'':' · letra '+esc(i.fonte)+(i.coracao?' com coração':'')}<br>${esc(i.mm)} mm · ${new Date(i.criado).toLocaleString('pt-BR')}</div>
+   <div class="r">${i.tipo==='arte'?`<a class="b" href="/api/copo?key=${encodeURIComponent(key)}&codigo=${esc(i.codigo)}&f=png">PNG LightBurn</a><a class="b l" href="/api/copo?key=${encodeURIComponent(key)}&codigo=${esc(i.codigo)}&f=original">Original</a>`:`<a class="b" href="/api/copo?key=${encodeURIComponent(key)}&codigo=${esc(i.codigo)}&f=svg">SVG LightBurn</a>`}<a class="b l" target="_blank" href="/api/copo?codigo=${esc(i.codigo)}&f=previa">Prévia</a></div></div></div>`).join('');
 }
 $('fk').onsubmit=e=>{e.preventDefault();key=$('key').value.trim();try{localStorage.setItem('painel_key',key)}catch(x){}carregar()};
 $('fb').onsubmit=e=>{e.preventDefault();carregar($('q').value.trim())};

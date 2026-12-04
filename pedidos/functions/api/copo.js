@@ -16,6 +16,9 @@ async function tabela(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS copo (
     codigo TEXT PRIMARY KEY, criado TEXT, cor TEXT, fonte TEXT, nome TEXT, coracao INTEGER,
     mm TEXT, svg TEXT, previa TEXT)`).run();
+  for (const c of ['tipo TEXT', 'png TEXT', 'original TEXT']) {
+    try { await db.prepare(`ALTER TABLE copo ADD COLUMN ${c}`).run(); } catch { /* já existe */ }
+  }
   pronto = true;
 }
 
@@ -30,10 +33,11 @@ function novoCodigo() {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ erro: 'Servidor sem banco.' }, 500);
-  if (Number(request.headers.get('content-length') || 0) > 600000) return json({ erro: 'Arquivo grande demais.' }, 413);
+  if (Number(request.headers.get('content-length') || 0) > 2600000) return json({ erro: 'Arquivo grande demais.' }, 413);
   let b;
   try { b = await request.json(); } catch { return json({ erro: 'Dados inválidos.' }, 400); }
 
+  if (b.tipo === 'arte') return salvarArte(b, env);
   const nome = String(b.nome ?? '').replace(/[^A-Za-zÀ-ÿ'\- ]/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 14);
   const cor = CORES.includes(b.cor) ? b.cor : null;
   const fonte = FONTES.includes(b.fonte) ? b.fonte : null;
@@ -56,6 +60,31 @@ export async function onRequestPost({ request, env }) {
     if (r.meta && r.meta.changes) return json({ codigo });
   }
   return json({ erro: 'Não deu para gerar o código.' }, 500);
+}
+
+async function salvarArte(b, env) {
+  const cor = CORES.includes(b.cor) ? b.cor : null;
+  const png = String(b.png ?? ''), original = String(b.original ?? ''), previa = String(b.previa ?? '');
+  const mm = String(b.mm ?? '').replace(/[^\d. x]/g, '').slice(0, 30);
+  if (!cor) return json({ erro: 'Escolha a cor do copo.' }, 400);
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) || png.length > 1200000) return json({ erro: 'Arte grande demais para gravar. Diminua o tamanho.' }, 400);
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(original) || original.length > 800000) return json({ erro: 'Imagem original inválida.' }, 400);
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(previa) || previa.length > 450000) return json({ erro: 'Prévia inválida.' }, 400);
+  await tabela(env.DB);
+  const criado = new Date().toISOString();
+  for (let i = 0; i < 5; i++) {
+    const codigo = novoCodigo();
+    const r = await env.DB.prepare(
+      `INSERT OR IGNORE INTO copo (codigo, criado, cor, fonte, nome, coracao, mm, svg, previa, tipo, png, original) VALUES (?1,?2,?3,'-','Arte própria',0,?4,'',?5,'arte',?6,?7)`
+    ).bind(codigo, criado, cor, mm, previa, png, original).run();
+    if (r.meta && r.meta.changes) return json({ codigo });
+  }
+  return json({ erro: 'Não deu para gerar o código.' }, 500);
+}
+
+function arquivo(dataUrl, tipo, nome) {
+  const bin = Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0));
+  return new Response(bin, { headers: { 'content-type': tipo, 'content-disposition': `attachment; filename="${encodeURIComponent(nome)}"` } });
 }
 
 export async function onRequestGet({ request, env }) {
@@ -83,11 +112,18 @@ export async function onRequestGet({ request, env }) {
       headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'content-disposition': `attachment; filename="${encodeURIComponent(nomeArq)}"` },
     });
   }
+  if (codigo && (f === 'png' || f === 'original')) {
+    const r = await env.DB.prepare(`SELECT codigo, mm, png, original FROM copo WHERE codigo=?1`).bind(codigo).first();
+    if (!r || !r[f]) return new Response('Não encontrado', { status: 404 });
+    return f === 'png'
+      ? arquivo(r.png, 'image/png', `${r.codigo}-arte-${String(r.mm).replace(/\s/g, '')}mm.png`)
+      : arquivo(r.original, 'image/jpeg', `${r.codigo}-original.jpg`);
+  }
   if (codigo) {
-    const r = await env.DB.prepare(`SELECT codigo, criado, cor, fonte, nome, coracao, mm FROM copo WHERE codigo=?1`).bind(codigo).first();
+    const r = await env.DB.prepare(`SELECT codigo, criado, cor, fonte, nome, coracao, mm, tipo FROM copo WHERE codigo=?1`).bind(codigo).first();
     return r ? json({ itens: [r] }) : json({ itens: [] });
   }
   const { results } = await env.DB.prepare(
-    `SELECT codigo, criado, cor, fonte, nome, coracao, mm FROM copo ORDER BY criado DESC LIMIT 60`).all();
+    `SELECT codigo, criado, cor, fonte, nome, coracao, mm, tipo FROM copo ORDER BY criado DESC LIMIT 60`).all();
   return json({ itens: results || [] });
 }

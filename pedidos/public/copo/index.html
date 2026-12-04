@@ -39,26 +39,49 @@ input[type=text]:focus{border-color:var(--ink)}
 .row .pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 .small{font-size:14px;color:var(--mut);line-height:1.5}.small ol{padding-left:18px;margin:6px 0}
 .err{color:var(--red);font-size:14px;margin-top:8px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;background:#ecebe7;border-radius:14px;padding:4px;margin-bottom:14px}.tabs button{flex:1;border:0;background:none;padding:11px;border-radius:11px;font-size:15px;cursor:pointer;color:var(--ink)}.tabs button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.up{display:block;border:2px dashed #cfcfca;border-radius:12px;padding:18px;text-align:center;cursor:pointer;font-size:15px}.up input{display:none}
+.seg{display:flex;gap:6px;margin:14px 0 4px}.seg button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:14px}.seg button.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.sl{display:block;font-size:14px;margin-top:12px}.sl b{float:right;font-weight:600}.sl input{width:100%;margin-top:6px}
+.aviso{font-size:13px;color:#8a5a00;margin-top:8px}
 </style></head><body>
 <header><img src="/logo-badge.png" alt=""><b>FLY Distribuidora</b><a href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">← Voltar ao anúncio</a></header>
 <div class="wrap">
   <div class="stage"><canvas id="cv" width="1000" height="1000"></canvas><div class="load" id="load">Carregando…</div><button class="zoom" id="zoom" type="button">🔍 Ver de perto</button></div>
   <div>
     <h1>Personalize seu copo 1200 ml</h1>
-    <p class="sub">Escolha a cor, digite o nome e a letra. A prévia mostra como fica a gravação a laser.</p>
+    <p class="sub">Escolha a cor e grave um nome ou a sua própria arte. A prévia mostra como fica a gravação a laser.</p>
     <div class="step"><h2><span class="n">1</span>Cor do copo</h2><div class="cores" id="cores"></div><div class="corlbl" id="corlbl"></div></div>
+    <div class="tabs" id="tabs"><button type="button" class="on" data-m="nome">✍️ Nome</button><button type="button" data-m="arte">🖼️ Minha arte</button></div>
+    <div id="mNome">
     <div class="step"><h2><span class="n">2</span>Nome</h2>
       <input type="text" id="nome" maxlength="14" placeholder="Ex.: Mariana" autocomplete="off" autocapitalize="words">
       <div class="hint"><span>Até 14 letras. Acentos e ç podem.</span><span id="cnt">0/14</span></div></div>
     <div class="step"><h2><span class="n">3</span>Letra</h2><div class="fontes" id="fontes"></div>
       <label class="heart" id="heartrow"><input type="checkbox" id="heart" checked> Coração no final do nome</label></div>
+    </div>
+    <div id="mArte" hidden>
+    <div class="step"><h2><span class="n">2</span>Envie sua arte</h2>
+      <label class="up" id="upl"><input type="file" id="arq" accept="image/png,image/jpeg,image/webp"><span id="uptxt">📎 Escolher imagem (PNG ou JPG)</span></label>
+      <div class="hint"><span>Logo, desenho ou foto. Quanto maior a imagem, melhor.</span></div>
+      <div id="ctl" hidden>
+        <div class="seg" id="tipoArte"><button type="button" class="on" data-t="logo">Logo / desenho</button><button type="button" data-t="foto">Foto</button></div>
+        <label class="sl">Tamanho <b id="tamv">60 mm</b><input type="range" id="tam" min="30" max="100" value="60"></label>
+        <label class="sl" id="limrow">Traço <b id="limv">médio</b><input type="range" id="lim" min="40" max="220" value="140"></label>
+        <label class="heart"><input type="checkbox" id="inv"> Inverter (arte clara em fundo escuro)</label>
+        <div class="aviso" id="aviso"></div>
+      </div>
+      <div class="small" style="margin-top:10px">O laser grava em <b>uma cor só</b> (prata). A prévia já mostra a sua arte convertida do jeito que vai sair.</div>
+    </div>
+    </div>
     <button class="btn" id="go" type="button" disabled>Usar esta personalização</button>
     <div class="err" id="err"></div>
     <div class="step done" id="done" style="margin-top:14px">
       <h2>✅ Personalização salva</h2>
       <div class="code" id="code"></div>
       <div class="small">Agora é só comprar:<ol>
-        <li>No anúncio, escolha a cor <b id="corfim"></b> e a opção <b>Com Nome</b>.</li>
+        <li>No anúncio, escolha a cor <b id="corfim"></b> e a opção <b>Com Nome</b> (vale também para arte).</li>
         <li>Na finalização da compra, cole este código no campo de <b>mensagem / observação do pedido</b>.</li></ol>
         Com o código a gente grava exatamente o que está na prévia.</div>
       <div class="row"><button id="copy" type="button">Copiar código</button><a class="pri" id="comprar" href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">Ir para o anúncio</a></div>
@@ -76,7 +99,9 @@ const AREA={comprimento:100,altura:25};       // mm reais no copo
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d');
 const q=new URLSearchParams(location.search);
-const st={cor:Math.max(0,CORES.findIndex(c=>c[0]===q.get('cor'))),fonte:0,nome:'',heart:true,zoom:false};
+const st={cor:Math.max(0,CORES.findIndex(c=>c[0]===q.get('cor'))),fonte:0,nome:'',heart:true,zoom:false,modo:q.get('modo')==='arte'?'arte':'nome'};
+const AR={src:null,tipo:'logo',tam:60,lim:140,inv:false,out:null,mask:null};
+const ARTE={cx:512,cy:465,pxmm:4.15};      // centro da arte na foto e pixels por mm
 const imgs=[],fonts=[];
 function txt(i,s){s=s||'';if(FONTES[i][3]&&st.heart){const c=s.slice(-1);if(c>='a'&&c<='z')s=s.slice(0,-1)+String.fromCharCode(0xE00A+c.charCodeAt(0)-97)}return s}
 function fit(f,t,W,H){const bb=f.getPath(t,0,0,100).getBoundingBox();return 100*Math.min(W/((bb.x2-bb.x1)||1),H/((bb.y2-bb.y1)||1))}
@@ -85,9 +110,10 @@ function trace(p){cx.beginPath();for(const c of p.commands){if(c.type==='M')cx.m
 function draw(zoom){
   if(!imgs[st.cor]||!imgs[st.cor].complete||!fonts[st.fonte])return;
   cx.save();cx.clearRect(0,0,1000,1000);
-  if(zoom){const z=2.2;cx.translate(500,500);cx.scale(z,z);cx.translate(-(BOX.x+BOX.w/2),-(BOX.y+BOX.h/2))}
+  if(zoom){const z=st.modo==='arte'?1.8:2.2;cx.translate(500,500);cx.scale(z,z);if(st.modo==='arte')cx.translate(-ARTE.cx,-ARTE.cy);else cx.translate(-(BOX.x+BOX.w/2),-(BOX.y+BOX.h/2))}
   cx.drawImage(imgs[st.cor],0,0,1000,1000);
-  if(st.nome){
+  if(st.modo==='arte'){if(AR.mask)drawArte()}
+  else if(st.nome){
     const f=fonts[st.fonte],s=txt(st.fonte,st.nome),k=BOX.h/AREA.comprimento;
     const p=f.getPath(s,0,0,fit(f,s,AREA.comprimento,AREA.altura)*k),bb=p.getBoundingBox();
     cx.save();cx.translate(BOX.x+BOX.w/2,BOX.y+BOX.h/2);cx.rotate(-Math.PI/2);cx.translate(-(bb.x2-bb.x1)/2-bb.x1,-(bb.y2-bb.y1)/2-bb.y1);
@@ -105,7 +131,8 @@ function ui(){
   [...$('fontes').children].forEach((b,i)=>{b.classList.toggle('on',i===st.fonte);sample(b.querySelector('canvas'),i)});
   $('heartrow').style.display=FONTES[st.fonte][3]?'flex':'none';
   $('cnt').textContent=st.nome.length+'/14';
-  $('go').disabled=st.nome.length<2||!fonts[st.fonte];
+  $('go').disabled=st.modo==='arte'?!AR.out:(st.nome.length<2||!fonts[st.fonte]);
+  $('mNome').hidden=st.modo!=='nome';$('mArte').hidden=st.modo!=='arte';[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.m===st.modo));
   $('done').classList.remove('show');$('err').textContent='';
 }
 $('cores').innerHTML=CORES.map(c=>`<button type="button" class="cor" style="background:${c[2]}" aria-label="${c[1]}" title="${c[1]}"></button>`).join('');
@@ -117,14 +144,85 @@ $('heart').onchange=e=>{st.heart=e.target.checked;ui();draw(st.zoom)};
 $('zoom').onclick=()=>{st.zoom=!st.zoom;$('zoom').textContent=st.zoom?'↩ Ver copo inteiro':'🔍 Ver de perto';draw(st.zoom)};
 CORES.forEach((c,i)=>{const im=new Image();im.onload=()=>{if(i===st.cor){$('load')&&$('load').remove();draw(st.zoom)}};im.src='img/'+c[0]+'.jpg';imgs[i]=im});
 FONTES.forEach((f,i)=>opentype.load('f/'+f[2],(e,font)=>{if(!e){fonts[i]=font;ui();draw(st.zoom)}}));
+
+// ---------- Minha arte ----------
+function drawArte(){
+  const m=AR.mask,w=m.width/10*ARTE.pxmm,h=m.height/10*ARTE.pxmm;
+  const dark=ESCURAS.includes(CORES[st.cor][0]);
+  const o=document.createElement('canvas');o.width=m.width;o.height=m.height;const g=o.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,o.height);(dark?['#f4f5f6','#c9ccd0','#9fa3a8']:['#b4b8bd','#9a9ea4','#7f848a']).forEach((c,i)=>gr.addColorStop(i/2,c));
+  g.fillStyle=gr;g.fillRect(0,0,o.width,o.height);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);
+  cx.save();cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=1.2;cx.shadowOffsetY=.5;cx.drawImage(o,ARTE.cx-w/2,ARTE.cy-h/2,w,h);cx.restore();
+}
+function caixa(){
+  const s=AR.src,k=Math.min(1,400/Math.max(s.width,s.height)),w=Math.max(1,Math.round(s.width*k)),h=Math.max(1,Math.round(s.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(s,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,a=d[i+3],l=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    if(a>20&&(AR.inv?l>20:l<235)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return{x:0,y:0,w:s.width,h:s.height};
+  const m=2;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
+  return{x:x0/k,y:y0/k,w:(x1-x0+1)/k,h:(y1-y0+1)/k}}
+function processar(){
+  const s=AR.src;if(!s)return;const B=caixa();
+  let W=Math.round(AR.tam*10),H=Math.round(W*B.h/B.w);
+  if(H>1000){H=1000;W=Math.round(H*B.w/B.h)}           // máx. 100 mm de altura também
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(s,B.x,B.y,B.w,B.h,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,L=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++){const a=d[i*4+3]/255;let v=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]);v=v*a+255*(1-a);L[i]=AR.inv?255-v:v}
+  const on=new Uint8Array(W*H);
+  if(AR.tipo==='foto'){ // pontilhado (Floyd–Steinberg) com ajuste de brilho
+    const k=(AR.lim-140)/2;for(let i=0;i<L.length;i++){const v=L[i];L[i]=v>=236?255:Math.min(255,Math.max(0,v+k))}  // fundo branco não grava
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=L[i],n=o<128?0:255,e=o-n;on[i]=n===0?1:0;
+      if(x+1<W)L[i+1]+=e*7/16;if(y+1<H){if(x>0)L[i+W-1]+=e*3/16;L[i+W]+=e*5/16;if(x+1<W)L[i+W+1]+=e/16}}
+  }else{for(let i=0;i<L.length;i++)on[i]=L[i]<AR.lim?1:0}
+  // recorta as bordas vazias
+  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(on[y*W+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0){AR.out=AR.mask=null;$('aviso').textContent='Nada para gravar com esse ajuste. Mexa no "Traço" ou em "Inverter".';ui();draw(st.zoom);return}
+  const w=x1-x0+1,h=y1-y0+1;
+  const out=document.createElement('canvas');out.width=w;out.height=h;const go=out.getContext('2d');const od=go.createImageData(w,h);
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h;const gm=mask.getContext('2d');const md=gm.createImageData(w,h);
+  let cnt=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=on[(y+y0)*W+x+x0],j=(y*w+x)*4;cnt+=v;
+    od.data[j]=od.data[j+1]=od.data[j+2]=v?0:255;od.data[j+3]=255;md.data[j+3]=v?255:0}
+  go.putImageData(od,0,0);gm.putImageData(md,0,0);AR.out=out;AR.mask=mask;
+  const pouco=B.w<W*0.5,cheio=cnt/(w*h)>0.75;
+  $('aviso').textContent=pouco?'⚠️ Imagem pequena: pode sair serrilhada. Se tiver, mande uma maior.':(cheio?'⚠️ Quase tudo vai ser gravado. Teste "Inverter" ou mexa no "Traço".':'');
+  $('tamv').textContent=(w/10).toFixed(0)+' × '+(h/10).toFixed(0)+' mm';
+  ui();draw(st.zoom);
+}
+[...$('tabs').children].forEach(b=>b.onclick=()=>{st.modo=b.dataset.m;ui();draw(st.zoom)});
+$('arq').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>15e6){$('aviso').textContent='Arquivo muito grande (máx. 15 MB).';return}
+  const im=new Image();im.onload=()=>{AR.src=im;$('ctl').hidden=false;$('uptxt').textContent='📎 '+f.name+' — trocar';processar()};
+  im.onerror=()=>{$('aviso').textContent='Não consegui abrir essa imagem. Use PNG ou JPG.'};im.src=URL.createObjectURL(f)};
+[...$('tipoArte').children].forEach(b=>b.onclick=()=>{AR.tipo=b.dataset.t;[...$('tipoArte').children].forEach(x=>x.classList.toggle('on',x===b));$('limrow').firstChild.textContent=AR.tipo==='foto'?'Brilho ':'Traço ';processar()});
+$('tam').oninput=e=>{AR.tam=+e.target.value;processar()};
+$('lim').oninput=e=>{AR.lim=+e.target.value;$('limv').textContent=AR.lim<100?'fino':AR.lim>180?'grosso':'médio';processar()};
+$('inv').onchange=e=>{AR.inv=e.target.checked;processar()};
+// PNG com DPI gravado (10 px/mm), para o LightBurn abrir no tamanho certo
+function crc32(b){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+async function pngComDpi(canvas){
+  const buf=new Uint8Array(await (await new Promise(r=>canvas.toBlob(r,'image/png'))).arrayBuffer());
+  const ch=new Uint8Array(21),dv=new DataView(ch.buffer);dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,10000);dv.setUint32(12,10000);ch[16]=1;dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const out=new Uint8Array(buf.length+21);out.set(buf.subarray(0,33));out.set(ch,33);out.set(buf.subarray(33),54);
+  let s='';for(let i=0;i<out.length;i+=8192)s+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return 'data:image/png;base64,'+btoa(s)}
+function original(){const s=AR.src,k=Math.min(1,1600/Math.max(s.width,s.height)),c=document.createElement('canvas');c.width=Math.round(s.width*k);c.height=Math.round(s.height*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(s,0,0,c.width,c.height);let q=.85,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.4){q-=.15;u=c.toDataURL('image/jpeg',q)}return u}
+
 $('go').onclick=async()=>{
   const btn=$('go');btn.disabled=true;btn.textContent='Salvando…';$('err').textContent='';
   try{
+    let corpo;
+    if(st.modo==='arte'){
+      draw(false);const previa=cv.toDataURL('image/jpeg',.82);draw(st.zoom);
+      corpo={tipo:'arte',cor:CORES[st.cor][1],png:await pngComDpi(AR.out),original:original(),previa,mm:(AR.out.width/10).toFixed(1)+' x '+(AR.out.height/10).toFixed(1)};
+    }else{
     const p=mmPath(),bb=p.getBoundingBox(),W=+(bb.x2-bb.x1).toFixed(2),H=+(bb.y2-bb.y1).toFixed(2);
     p.commands.forEach(c=>{['x','x1','x2'].forEach(k=>{if(k in c)c[k]-=bb.x1});['y','y1','y2'].forEach(k=>{if(k in c)c[k]-=bb.y1})});
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}"><path d="${p.toPathData(3)}" fill="#000"/></svg>`;
     draw(false);const previa=cv.toDataURL('image/jpeg',.82);draw(st.zoom);
-    const r=await fetch('/api/copo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cor:CORES[st.cor][1],fonte:FONTES[st.fonte][0],nome:st.nome,coracao:!!(FONTES[st.fonte][3]&&st.heart),svg,previa,mm:W+' x '+H})});
+    corpo={cor:CORES[st.cor][1],fonte:FONTES[st.fonte][0],nome:st.nome,coracao:!!(FONTES[st.fonte][3]&&st.heart),svg,previa,mm:W+' x '+H};
+    }
+    const r=await fetch('/api/copo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});
     const j=await r.json();if(!r.ok)throw new Error(j.erro||'Não deu para salvar.');
     $('code').textContent=j.codigo;$('corfim').textContent=CORES[st.cor][1];$('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){$('err').textContent=(e.message||'Não deu para salvar.')+' Tente de novo.'}
