@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copos personalizados — FLY</title><meta name="robots" content="noindex">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f7f6f3;color:#17181b}
+main{max-width:980px;margin:0 auto;padding:20px 16px}h1{font-size:22px;margin:0 0 14px}
+form{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}input{flex:1 1 220px;font-size:16px;padding:11px 12px;border:1px solid #ddd;border-radius:10px}
+button,a.b{padding:11px 14px;border-radius:10px;border:1px solid #17181b;background:#17181b;color:#fff;font-size:15px;cursor:pointer;text-decoration:none;text-align:center}
+a.b.l{background:#fff;color:#17181b;border-color:#ddd}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.c{background:#fff;border:1px solid #e6e6e3;border-radius:14px;overflow:hidden}
+.c img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#eee}
+.c div{padding:10px}.cod{font-weight:700;font-size:18px;letter-spacing:.04em}.m{font-size:13px;color:#6b6f76;margin:4px 0 8px;line-height:1.45}
+.c .r{display:flex;gap:6px}.c .r a{flex:1;padding:9px;font-size:14px}
+.msg{color:#6b6f76}
+</style></head><body><main>
+<h1>Copos personalizados</h1>
+<form id="fk"><input id="key" type="password" placeholder="Senha do painel" autocomplete="current-password"><button>Entrar</button></form>
+<form id="fb" hidden><input id="q" placeholder="Código do pedido (ex.: FLY-K7QM)"><button>Buscar</button><a class="b l" href="#" id="todos">Últimos</a></form>
+<div class="msg" id="msg"></div><div class="lista" id="lista"></div>
+</main><script>
+{
+const $=id=>document.getElementById(id);let key='';try{key=localStorage.getItem('painel_key')||''}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function carregar(codigo){
+  $('msg').textContent='Carregando…';
+  const r=await fetch('/api/copo?key='+encodeURIComponent(key)+(codigo?'&codigo='+encodeURIComponent(codigo):'&lista=1'));
+  if(r.status===401){$('msg').textContent='Senha errada.';$('fk').hidden=false;$('fb').hidden=true;try{localStorage.removeItem('painel_key')}catch(e){}return}
+  const j=await r.json();$('fk').hidden=true;$('fb').hidden=false;
+  $('msg').textContent=j.itens.length?'':(codigo?'Código não encontrado.':'Nenhuma personalização ainda.');
+  $('lista').innerHTML=j.itens.map(i=>`<div class="c"><img loading="lazy" src="/api/copo?codigo=${esc(i.codigo)}&f=previa" alt=""><div>
+   <div class="cod">${esc(i.codigo)}</div><div class="m"><b>${esc(i.nome)}</b><br>Cor ${esc(i.cor)} · letra ${esc(i.fonte)}${i.coracao?' com coração':''}<br>${esc(i.mm)} mm · ${new Date(i.criado).toLocaleString('pt-BR')}</div>
+   <div class="r"><a class="b" href="/api/copo?key=${encodeURIComponent(key)}&codigo=${esc(i.codigo)}&f=svg">SVG LightBurn</a><a class="b l" target="_blank" href="/api/copo?codigo=${esc(i.codigo)}&f=previa">Prévia</a></div></div></div>`).join('');
+}
+$('fk').onsubmit=e=>{e.preventDefault();key=$('key').value.trim();try{localStorage.setItem('painel_key',key)}catch(x){}carregar()};
+$('fb').onsubmit=e=>{e.preventDefault();carregar($('q').value.trim())};
+$('todos').onclick=e=>{e.preventDefault();$('q').value='';carregar()};
+const h=new URLSearchParams(location.search).get('codigo');if(h)$('q').value=h;
+if(key)carregar(h||'');
+}
+</script></body></html>

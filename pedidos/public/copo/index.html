@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personalize seu copo 1200 ml — FLY</title>
+<meta name="description" content="Escolha a cor, a letra e veja seu nome gravado a laser no copo térmico 1200 ml antes de comprar.">
+<style>
+:root{--ink:#17181b;--mut:#6b6f76;--line:#e6e6e3;--bg:#f7f6f3;--red:#d7262e;--card:#fff}
+*{box-sizing:border-box;min-width:0}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+header img{height:30px}header b{font-size:15px}header a{margin-left:auto;font-size:14px;color:var(--ink)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;gap:16px;padding-top:12px}}
+h1{font-size:26px;margin:4px 0 2px;letter-spacing:-.01em;text-wrap:balance}.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.stage{position:sticky;top:12px;background:#fff;border-radius:18px;border:1px solid var(--line);overflow:hidden}
+@media(max-width:820px){.stage{position:relative;top:0}}
+#cv{width:100%;display:block;aspect-ratio:1/1}
+.zoom{position:absolute;right:12px;bottom:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;background:#fff}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.step h2{font-size:15px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+.n{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center}
+.cores{display:flex;flex-wrap:wrap;gap:10px}
+.cor{width:44px;height:44px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.cor.on{box-shadow:0 0 0 2px var(--ink)}
+.corlbl{font-size:13px;color:var(--mut);margin-top:8px}
+input[type=text]{width:100%;font-size:20px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;outline:none}
+input[type=text]:focus{border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.fontes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{border:1px solid var(--line);border-radius:12px;padding:8px 10px 6px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit}
+.f.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.f .num{font-size:12px;color:var(--mut)}
+.f canvas{height:48px;width:100%;display:block}
+.heart{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}.heart input{width:20px;height:20px}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.done{display:none}.done.show{display:block}
+.code{font-size:30px;font-weight:700;letter-spacing:.06em;background:#f2f2ef;border-radius:12px;padding:12px;text-align:center;margin:10px 0;user-select:all}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.row>*{flex:1 1 140px;padding:13px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;text-align:center;color:var(--ink);text-decoration:none}
+.row .pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.small{font-size:14px;color:var(--mut);line-height:1.5}.small ol{padding-left:18px;margin:6px 0}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+</style></head><body>
+<header><img src="/logo-badge.png" alt=""><b>FLY Distribuidora</b><a href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">← Voltar ao anúncio</a></header>
+<div class="wrap">
+  <div class="stage"><canvas id="cv" width="1000" height="1000"></canvas><div class="load" id="load">Carregando…</div><button class="zoom" id="zoom" type="button">🔍 Ver de perto</button></div>
+  <div>
+    <h1>Personalize seu copo 1200 ml</h1>
+    <p class="sub">Escolha a cor, digite o nome e a letra. A prévia mostra como fica a gravação a laser.</p>
+    <div class="step"><h2><span class="n">1</span>Cor do copo</h2><div class="cores" id="cores"></div><div class="corlbl" id="corlbl"></div></div>
+    <div class="step"><h2><span class="n">2</span>Nome</h2>
+      <input type="text" id="nome" maxlength="14" placeholder="Ex.: Mariana" autocomplete="off" autocapitalize="words">
+      <div class="hint"><span>Até 14 letras. Acentos e ç podem.</span><span id="cnt">0/14</span></div></div>
+    <div class="step"><h2><span class="n">3</span>Letra</h2><div class="fontes" id="fontes"></div>
+      <label class="heart" id="heartrow"><input type="checkbox" id="heart" checked> Coração no final do nome</label></div>
+    <button class="btn" id="go" type="button" disabled>Usar esta personalização</button>
+    <div class="err" id="err"></div>
+    <div class="step done" id="done" style="margin-top:14px">
+      <h2>✅ Personalização salva</h2>
+      <div class="code" id="code"></div>
+      <div class="small">Agora é só comprar:<ol>
+        <li>No anúncio, escolha a cor <b id="corfim"></b> e a opção <b>Com Nome</b>.</li>
+        <li>Na finalização da compra, cole este código no campo de <b>mensagem / observação do pedido</b>.</li></ol>
+        Com o código a gente grava exatamente o que está na prévia.</div>
+      <div class="row"><button id="copy" type="button">Copiar código</button><a class="pri" id="comprar" href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">Ir para o anúncio</a></div>
+    </div>
+  </div>
+</div>
+<script src="opentype.min.js"></script>
+<script>
+{
+const CORES=[['branco','Branco','#f4f4f2'],['preto','Preto','#1d1d1f'],['cinza','Cinza','#7b7d80'],['azul-claro','Azul Claro','#9ec0f2'],['verde-agua','Verde Água','#6fb3a9'],['rosa-claro','Rosa Claro','#f6c3d3'],['pink','Pink','#e6327f'],['vermelho','Vermelho','#d9262b']];
+const ESCURAS=['preto','cinza','vermelho','pink','verde-agua'];
+const FONTES=[['01','Romântica','01.otf',1],['02','Pincel marcante','02.ttf'],['03','Simples','03.woff'],['04','Manuscrita','04.woff'],['05','Clássica forte','05.woff'],['06','Clássica itálica','06.woff'],['07','Escolar','07.woff'],['08','Caligrafia elegante','08.woff']];
+const BOX={x:452,y:191,w:104,h:415};          // área de gravação na foto (px da foto 1000×1000)
+const AREA={comprimento:100,altura:25};       // mm reais no copo
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const q=new URLSearchParams(location.search);
+const st={cor:Math.max(0,CORES.findIndex(c=>c[0]===q.get('cor'))),fonte:0,nome:'',heart:true,zoom:false};
+const imgs=[],fonts=[];
+function txt(i,s){s=s||'';if(FONTES[i][3]&&st.heart){const c=s.slice(-1);if(c>='a'&&c<='z')s=s.slice(0,-1)+String.fromCharCode(0xE00A+c.charCodeAt(0)-97)}return s}
+function fit(f,t,W,H){const bb=f.getPath(t,0,0,100).getBoundingBox();return 100*Math.min(W/((bb.x2-bb.x1)||1),H/((bb.y2-bb.y1)||1))}
+function mmPath(){const f=fonts[st.fonte],s=txt(st.fonte,st.nome);return f.getPath(s,0,0,fit(f,s,AREA.comprimento,AREA.altura))}
+function trace(p){cx.beginPath();for(const c of p.commands){if(c.type==='M')cx.moveTo(c.x,c.y);else if(c.type==='L')cx.lineTo(c.x,c.y);else if(c.type==='Q')cx.quadraticCurveTo(c.x1,c.y1,c.x,c.y);else if(c.type==='C')cx.bezierCurveTo(c.x1,c.y1,c.x2,c.y2,c.x,c.y);else if(c.type==='Z')cx.closePath()}}
+function draw(zoom){
+  if(!imgs[st.cor]||!imgs[st.cor].complete||!fonts[st.fonte])return;
+  cx.save();cx.clearRect(0,0,1000,1000);
+  if(zoom){const z=2.2;cx.translate(500,500);cx.scale(z,z);cx.translate(-(BOX.x+BOX.w/2),-(BOX.y+BOX.h/2))}
+  cx.drawImage(imgs[st.cor],0,0,1000,1000);
+  if(st.nome){
+    const f=fonts[st.fonte],s=txt(st.fonte,st.nome),k=BOX.h/AREA.comprimento;
+    const p=f.getPath(s,0,0,fit(f,s,AREA.comprimento,AREA.altura)*k),bb=p.getBoundingBox();
+    cx.save();cx.translate(BOX.x+BOX.w/2,BOX.y+BOX.h/2);cx.rotate(-Math.PI/2);cx.translate(-(bb.x2-bb.x1)/2-bb.x1,-(bb.y2-bb.y1)/2-bb.y1);
+    const dark=ESCURAS.includes(CORES[st.cor][0]);const g=cx.createLinearGradient(0,bb.y1,0,bb.y2);
+    (dark?['#f4f5f6','#c9ccd0','#9fa3a8']:['#b4b8bd','#9a9ea4','#7f848a']).forEach((c,i)=>g.addColorStop(i/2,c));
+    cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=1.5;cx.shadowOffsetY=.6;trace(p);cx.fillStyle=g;cx.fill();cx.restore();
+  }
+  cx.restore();
+}
+function sample(c,i){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const f=fonts[i];if(!f)return;const t=txt(i,st.nome||'Mariana');
+  const p=f.getPath(t,0,0,fit(f,t,c.width-10,c.height-14)),bb=p.getBoundingBox();g.save();g.translate((c.width-(bb.x2-bb.x1))/2-bb.x1,(c.height-(bb.y2-bb.y1))/2-bb.y1);p.fill='#17181b';p.draw(g);g.restore()}
+function ui(){
+  [...$('cores').children].forEach((b,i)=>b.classList.toggle('on',i===st.cor));
+  $('corlbl').textContent=CORES[st.cor][1];
+  [...$('fontes').children].forEach((b,i)=>{b.classList.toggle('on',i===st.fonte);sample(b.querySelector('canvas'),i)});
+  $('heartrow').style.display=FONTES[st.fonte][3]?'flex':'none';
+  $('cnt').textContent=st.nome.length+'/14';
+  $('go').disabled=st.nome.length<2||!fonts[st.fonte];
+  $('done').classList.remove('show');$('err').textContent='';
+}
+$('cores').innerHTML=CORES.map(c=>`<button type="button" class="cor" style="background:${c[2]}" aria-label="${c[1]}" title="${c[1]}"></button>`).join('');
+[...$('cores').children].forEach((b,i)=>b.onclick=()=>{st.cor=i;ui();draw(st.zoom)});
+$('fontes').innerHTML=FONTES.map(f=>`<button type="button" class="f"><div class="num">${f[0]} · ${f[1]}</div><canvas width="400" height="96"></canvas></button>`).join('');
+[...$('fontes').children].forEach((b,i)=>b.onclick=()=>{st.fonte=i;ui();draw(st.zoom)});
+$('nome').oninput=e=>{let v=e.target.value.replace(/[^A-Za-zÀ-ÿ'\- ]/g,'').replace(/\s{2,}/g,' ');if(v!==e.target.value)e.target.value=v;st.nome=v.trim();ui();draw(st.zoom)};
+$('heart').onchange=e=>{st.heart=e.target.checked;ui();draw(st.zoom)};
+$('zoom').onclick=()=>{st.zoom=!st.zoom;$('zoom').textContent=st.zoom?'↩ Ver copo inteiro':'🔍 Ver de perto';draw(st.zoom)};
+CORES.forEach((c,i)=>{const im=new Image();im.onload=()=>{if(i===st.cor){$('load')&&$('load').remove();draw(st.zoom)}};im.src='img/'+c[0]+'.jpg';imgs[i]=im});
+FONTES.forEach((f,i)=>opentype.load('f/'+f[2],(e,font)=>{if(!e){fonts[i]=font;ui();draw(st.zoom)}}));
+$('go').onclick=async()=>{
+  const btn=$('go');btn.disabled=true;btn.textContent='Salvando…';$('err').textContent='';
+  try{
+    const p=mmPath(),bb=p.getBoundingBox(),W=+(bb.x2-bb.x1).toFixed(2),H=+(bb.y2-bb.y1).toFixed(2);
+    p.commands.forEach(c=>{['x','x1','x2'].forEach(k=>{if(k in c)c[k]-=bb.x1});['y','y1','y2'].forEach(k=>{if(k in c)c[k]-=bb.y1})});
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}"><path d="${p.toPathData(3)}" fill="#000"/></svg>`;
+    draw(false);const previa=cv.toDataURL('image/jpeg',.82);draw(st.zoom);
+    const r=await fetch('/api/copo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cor:CORES[st.cor][1],fonte:FONTES[st.fonte][0],nome:st.nome,coracao:!!(FONTES[st.fonte][3]&&st.heart),svg,previa,mm:W+' x '+H})});
+    const j=await r.json();if(!r.ok)throw new Error(j.erro||'Não deu para salvar.');
+    $('code').textContent=j.codigo;$('corfim').textContent=CORES[st.cor][1];$('done').classList.add('show');$('done').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){$('err').textContent=(e.message||'Não deu para salvar.')+' Tente de novo.'}
+  btn.textContent='Usar esta personalização';btn.disabled=false;
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('copy').textContent='Copiado ✓'}catch(e){$('copy').textContent='Segure no código para copiar'}};
+ui();
+}
+</script></body></html>
