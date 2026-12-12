@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Personalize seu copo 1200 ml — FLY</title>
-<meta name="description" content="Escolha a cor, a letra e veja seu nome gravado a laser no copo térmico 1200 ml antes de comprar.">
+<title>Personalize seu copo — FLY</title>
+<meta name="description" content="Escolha a cor, a letra e veja seu nome gravado a laser no copo térmico (1200 ml ou 473 ml) antes de comprar.">
 <style>
 :root{--ink:#17181b;--mut:#6b6f76;--line:#e6e6e3;--bg:#f7f6f3;--red:#d7262e;--card:#fff}
 *{box-sizing:border-box;min-width:0}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
@@ -46,18 +46,20 @@ input[type=text]:focus{border-color:var(--ink)}
 .sl{display:block;font-size:14px;margin-top:12px}.sl b{float:right;font-weight:600}.sl input{width:100%;margin-top:6px}
 .aviso{font-size:13px;color:#8a5a00;margin-top:8px}
 </style></head><body>
-<header><img src="/logo-badge.png" alt=""><b>FLY Distribuidora</b><a href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">← Voltar ao anúncio</a></header>
+<header><img src="/logo-badge.png" alt=""><b>FLY Distribuidora</b><a id="voltar" href="https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/">← Voltar ao anúncio</a></header>
 <div class="wrap">
   <div class="stage"><canvas id="cv" width="1000" height="1000"></canvas><div class="load" id="load">Carregando…</div><button class="zoom" id="zoom" type="button">🔍 Ver de perto</button></div>
   <div>
-    <h1>Personalize seu copo 1200 ml</h1>
+    <h1 id="h1">Personalize seu copo 1200 ml</h1>
     <p class="sub">Escolha a cor e grave um nome ou a sua própria arte. A prévia mostra como fica a gravação a laser.</p>
+    <div class="step"><h2>Modelo do copo</h2><div class="seg" id="mods" style="margin:0"><button type="button" data-m="1200">Copo 1200 ml</button><button type="button" data-m="473">Copo 473 ml com tampa</button></div></div>
     <div class="step"><h2><span class="n">1</span>Cor do copo</h2><div class="cores" id="cores"></div><div class="corlbl" id="corlbl"></div></div>
     <div class="tabs" id="tabs"><button type="button" class="on" data-m="nome">✍️ Nome</button><button type="button" data-m="arte">🖼️ Minha arte</button></div>
     <div id="mNome">
     <div class="step"><h2><span class="n">2</span>Nome</h2>
       <input type="text" id="nome" maxlength="14" placeholder="Ex.: Mariana" autocomplete="off" autocapitalize="words">
-      <div class="hint"><span>Até 14 letras. Acentos e ç podem.</span><span id="cnt">0/14</span></div></div>
+      <div class="hint"><span>Até 14 letras. Acentos e ç podem.</span><span id="cnt">0/14</span></div>
+      <div id="orirow" hidden><div class="corlbl" style="margin:14px 0 6px">Posição do nome no copo</div><div class="seg" id="oris" style="margin:0"><button type="button" data-o="v">↕ Vertical</button><button type="button" data-o="h">↔ Horizontal</button></div></div></div>
     <div class="step"><h2><span class="n">3</span>Letra</h2><div class="fontes" id="fontes"></div>
       <label class="heart" id="heartrow"><input type="checkbox" id="heart" checked> Coração no final do nome</label></div>
     </div>
@@ -91,32 +93,44 @@ input[type=text]:focus{border-color:var(--ink)}
 <script src="opentype.min.js"></script>
 <script>
 {
-const CORES=[['branco','Branco','#f4f4f2'],['preto','Preto','#1d1d1f'],['cinza','Cinza','#7b7d80'],['azul-claro','Azul claro','#9ec0f2'],['verde-agua','Verde','#6fb3a9'],['rosa-claro','Rosa','#f6c3d3'],['pink','Pink','#e6327f'],['vermelho','Vermelho','#d9262b']];
-const ESCURAS=['preto','cinza','vermelho','pink','verde-agua'];
+const C1200=[['branco','Branco','#f4f4f2'],['preto','Preto','#1d1d1f'],['cinza','Cinza','#7b7d80'],['azul-claro','Azul claro','#9ec0f2'],['verde-agua','Verde','#6fb3a9'],['rosa-claro','Rosa','#f6c3d3'],['pink','Pink','#e6327f'],['vermelho','Vermelho','#d9262b']];
+const C473=[['branco','Branco','#f2f3f5'],['preto','Preto','#262627'],['azul','Azul','#011eab'],['verde','Verde','#3d572e'],['laranja','Laranja','#fd9231'],['rosa-claro','Rosa Claro','#fbc4d7'],['rosa','Rosa','#fa1670'],['vermelho','Vermelho','#bc111a'],['violeta','Violeta','#642e99']];
+const ESCURAS=['preto','cinza','vermelho','pink','verde-agua','azul','verde','laranja','rosa','violeta'];
+const LINKS={'1200':'https://www.flydistribuidora.com.br/produtos/copo-termico-1200ml-personalizado-com-nome-gravado-a-laser-woi4n/','473':'https://www.flydistribuidora.com.br/copos-termicos/'};
+let CORES=C1200;
 const FONTES=[['01','Romântica','01.otf',1],['02','Pincel marcante','02.ttf'],['03','Simples','03.woff'],['04','Manuscrita','04.woff'],['05','Clássica forte','05.woff'],['06','Clássica itálica','06.woff'],['07','Escolar','07.woff'],['08','Caligrafia elegante','08.woff']];
 const BOX={x:452,y:191,w:104,h:415};          // área de gravação na foto (px da foto 1000×1000)
 const AREA={comprimento:100,altura:25};       // mm reais no copo
+// Copo 473 ml: área de gravação 8 x 8 cm; foto 1000x1000 com o centro do corpo em (500,520), ~4,9 px/mm, raio ~41 mm
+const G473={cx:500,cy:520,pxmm:4.9,raio:41,area:{comprimento:80,altura:30},max:80};
+function G(){return st.mod==='473'?G473:{cx:BOX.x+BOX.w/2,cy:BOX.y+BOX.h/2,pxmm:BOX.h/AREA.comprimento,area:AREA,max:100}}
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d');
 const q=new URLSearchParams(location.search);
-const st={cor:Math.max(0,CORES.findIndex(c=>c[0]===q.get('cor'))),fonte:0,nome:'',heart:true,zoom:false,modo:q.get('modo')==='arte'?'arte':'nome'};
+const modIni=q.get('modelo')==='473'?'473':'1200';CORES=modIni==='473'?C473:C1200;
+const st={mod:modIni,ori:q.get('pos')==='h'?'h':'v',cor:Math.max(0,CORES.findIndex(c=>c[0]===q.get('cor'))),fonte:0,nome:'',heart:true,zoom:false,modo:q.get('modo')==='arte'?'arte':'nome'};
 const AR={src:null,tipo:'logo',tam:60,lim:140,inv:false,out:null,mask:null};
 const ARTE={cx:512,cy:465,pxmm:4.15};      // centro da arte na foto e pixels por mm
+function AP(){return st.mod==='473'?G473:ARTE}
+function corNome(){return st.mod==='473'?'Copo 473 · '+CORES[st.cor][1]+(st.modo==='nome'?' · '+(st.ori==='h'?'Horizontal':'Vertical'):''):CORES[st.cor][1]}
 const imgs=[],fonts=[];
 function txt(i,s){s=s||'';if(FONTES[i][3]&&st.heart){const c=s.slice(-1);if(c>='a'&&c<='z')s=s.slice(0,-1)+String.fromCharCode(0xE00A+c.charCodeAt(0)-97)}return s}
 function fit(f,t,W,H){const bb=f.getPath(t,0,0,100).getBoundingBox();return 100*Math.min(W/((bb.x2-bb.x1)||1),H/((bb.y2-bb.y1)||1))}
-function mmPath(){const f=fonts[st.fonte],s=txt(st.fonte,st.nome);return f.getPath(s,0,0,fit(f,s,AREA.comprimento,AREA.altura))}
+function mmPath(){const f=fonts[st.fonte],s=txt(st.fonte,st.nome),A=G().area;return f.getPath(s,0,0,fit(f,s,A.comprimento,A.altura))}
 function trace(p){cx.beginPath();for(const c of p.commands){if(c.type==='M')cx.moveTo(c.x,c.y);else if(c.type==='L')cx.lineTo(c.x,c.y);else if(c.type==='Q')cx.quadraticCurveTo(c.x1,c.y1,c.x,c.y);else if(c.type==='C')cx.bezierCurveTo(c.x1,c.y1,c.x2,c.y2,c.x,c.y);else if(c.type==='Z')cx.closePath()}}
 function draw(zoom){
   if(!imgs[st.cor]||!imgs[st.cor].complete||!fonts[st.fonte])return;
   cx.save();cx.clearRect(0,0,1000,1000);
-  if(zoom){const z=st.modo==='arte'?1.8:2.2;cx.translate(500,500);cx.scale(z,z);if(st.modo==='arte')cx.translate(-ARTE.cx,-ARTE.cy);else cx.translate(-(BOX.x+BOX.w/2),-(BOX.y+BOX.h/2))}
+  if(zoom){const z=st.modo==='arte'||st.mod==='473'?1.8:2.2;cx.translate(500,500);cx.scale(z,z);if(st.modo==='arte')cx.translate(-AP().cx,-AP().cy);else cx.translate(-G().cx,-G().cy)}
   cx.drawImage(imgs[st.cor],0,0,1000,1000);
   if(st.modo==='arte'){if(AR.mask)drawArte()}
   else if(st.nome){
-    const f=fonts[st.fonte],s=txt(st.fonte,st.nome),k=BOX.h/AREA.comprimento;
-    const p=f.getPath(s,0,0,fit(f,s,AREA.comprimento,AREA.altura)*k),bb=p.getBoundingBox();
-    cx.save();cx.translate(BOX.x+BOX.w/2,BOX.y+BOX.h/2);cx.rotate(-Math.PI/2);cx.translate(-(bb.x2-bb.x1)/2-bb.x1,-(bb.y2-bb.y1)/2-bb.y1);
+    const g0=G(),f=fonts[st.fonte],s=txt(st.fonte,st.nome),k=g0.pxmm;
+    const p=f.getPath(s,0,0,fit(f,s,g0.area.comprimento,g0.area.altura)*k),bb=p.getBoundingBox();
+    cx.save();cx.translate(g0.cx,g0.cy);
+    if(st.mod!=='473'||st.ori==='v')cx.rotate(-Math.PI/2);
+    else{const L=(bb.x2-bb.x1)/k,R=g0.raio;if(L>0)cx.scale(2*R*Math.sin(Math.min(L/R,Math.PI)/2)/L,1)}
+    cx.translate(-(bb.x2-bb.x1)/2-bb.x1,-(bb.y2-bb.y1)/2-bb.y1);
     const dark=ESCURAS.includes(CORES[st.cor][0]);const g=cx.createLinearGradient(0,bb.y1,0,bb.y2);
     (dark?['#f4f5f6','#c9ccd0','#9fa3a8']:['#b4b8bd','#9a9ea4','#7f848a']).forEach((c,i)=>g.addColorStop(i/2,c));
     cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=1.5;cx.shadowOffsetY=.6;trace(p);cx.fillStyle=g;cx.fill();cx.restore();
@@ -128,6 +142,11 @@ function sample(c,i){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height
 function ui(){
   [...$('cores').children].forEach((b,i)=>b.classList.toggle('on',i===st.cor));
   $('corlbl').textContent=CORES[st.cor][1];
+  [...$('mods').children].forEach(b=>b.classList.toggle('on',b.dataset.m===st.mod));
+  [...$('oris').children].forEach(b=>b.classList.toggle('on',b.dataset.o===st.ori));
+  $('orirow').hidden=st.mod!=='473';
+  $('h1').textContent=st.mod==='473'?'Personalize seu copo 473 ml':'Personalize seu copo 1200 ml';
+  $('voltar').href=$('comprar').href=LINKS[st.mod];
   [...$('fontes').children].forEach((b,i)=>{b.classList.toggle('on',i===st.fonte);sample(b.querySelector('canvas'),i)});
   $('heartrow').style.display=FONTES[st.fonte][3]?'flex':'none';
   $('cnt').textContent=st.nome.length+'/14';
@@ -135,24 +154,29 @@ function ui(){
   $('mNome').hidden=st.modo!=='nome';$('mArte').hidden=st.modo!=='arte';[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.m===st.modo));
   $('done').classList.remove('show');$('err').textContent='';
 }
+function montaCores(){
 $('cores').innerHTML=CORES.map(c=>`<button type="button" class="cor" style="background:${c[2]}" aria-label="${c[1]}" title="${c[1]}"></button>`).join('');
 [...$('cores').children].forEach((b,i)=>b.onclick=()=>{st.cor=i;ui();draw(st.zoom)});
+CORES.forEach((c,i)=>{const im=new Image();im.onload=()=>{if(i===st.cor){$('load')&&$('load').remove();draw(st.zoom)}};im.src=(st.mod==='473'?'img/473/':'img/')+c[0]+'.jpg';imgs[i]=im});
+const t=$('tam');t.max=G().max;if(AR.tam>G().max){AR.tam=G().max;t.value=AR.tam}}
+montaCores();
+[...$('mods').children].forEach(b=>b.onclick=()=>{if(st.mod===b.dataset.m)return;st.mod=b.dataset.m;CORES=st.mod==='473'?C473:C1200;st.cor=0;imgs.length=0;montaCores();if(AR.src)processar();ui();draw(st.zoom)});
+[...$('oris').children].forEach(b=>b.onclick=()=>{st.ori=b.dataset.o;ui();draw(st.zoom)});
 $('fontes').innerHTML=FONTES.map(f=>`<button type="button" class="f"><div class="num">${f[0]} · ${f[1]}</div><canvas width="400" height="96"></canvas></button>`).join('');
 [...$('fontes').children].forEach((b,i)=>b.onclick=()=>{st.fonte=i;ui();draw(st.zoom)});
 $('nome').oninput=e=>{let v=e.target.value.replace(/[^A-Za-zÀ-ÿ'\- ]/g,'').replace(/\s{2,}/g,' ');if(v!==e.target.value)e.target.value=v;st.nome=v.trim();ui();draw(st.zoom)};
 $('heart').onchange=e=>{st.heart=e.target.checked;ui();draw(st.zoom)};
 $('zoom').onclick=()=>{st.zoom=!st.zoom;$('zoom').textContent=st.zoom?'↩ Ver copo inteiro':'🔍 Ver de perto';draw(st.zoom)};
-CORES.forEach((c,i)=>{const im=new Image();im.onload=()=>{if(i===st.cor){$('load')&&$('load').remove();draw(st.zoom)}};im.src='img/'+c[0]+'.jpg';imgs[i]=im});
 FONTES.forEach((f,i)=>opentype.load('f/'+f[2],(e,font)=>{if(!e){fonts[i]=font;ui();draw(st.zoom)}}));
 
 // ---------- Minha arte ----------
 function drawArte(){
-  const m=AR.mask,w=m.width/10*ARTE.pxmm,h=m.height/10*ARTE.pxmm;
+  const A=AP(),m=AR.mask,w=m.width/10*A.pxmm,h=m.height/10*A.pxmm;
   const dark=ESCURAS.includes(CORES[st.cor][0]);
   const o=document.createElement('canvas');o.width=m.width;o.height=m.height;const g=o.getContext('2d');
   const gr=g.createLinearGradient(0,0,0,o.height);(dark?['#f4f5f6','#c9ccd0','#9fa3a8']:['#b4b8bd','#9a9ea4','#7f848a']).forEach((c,i)=>gr.addColorStop(i/2,c));
   g.fillStyle=gr;g.fillRect(0,0,o.width,o.height);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);
-  cx.save();cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=1.2;cx.shadowOffsetY=.5;cx.drawImage(o,ARTE.cx-w/2,ARTE.cy-h/2,w,h);cx.restore();
+  cx.save();cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=1.2;cx.shadowOffsetY=.5;cx.drawImage(o,A.cx-w/2,A.cy-h/2,w,h);cx.restore();
 }
 function caixa(){
   const s=AR.src,k=Math.min(1,400/Math.max(s.width,s.height)),w=Math.max(1,Math.round(s.width*k)),h=Math.max(1,Math.round(s.height*k));
@@ -165,7 +189,7 @@ function caixa(){
 function processar(){
   const s=AR.src;if(!s)return;const B=caixa();
   let W=Math.round(AR.tam*10),H=Math.round(W*B.h/B.w);
-  if(H>1000){H=1000;W=Math.round(H*B.w/B.h)}           // máx. 100 mm de altura também
+  const HM=G().max*10;if(H>HM){H=HM;W=Math.round(H*B.w/B.h)}           // altura máxima = área do copo
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(s,B.x,B.y,B.w,B.h,0,0,W,H);
   const d=g.getImageData(0,0,W,H).data,L=new Float32Array(W*H);
@@ -214,13 +238,13 @@ $('go').onclick=async()=>{
     let corpo;
     if(st.modo==='arte'){
       draw(false);const previa=cv.toDataURL('image/jpeg',.82);draw(st.zoom);
-      corpo={tipo:'arte',cor:CORES[st.cor][1],png:await pngComDpi(AR.out),original:original(),previa,mm:(AR.out.width/10).toFixed(1)+' x '+(AR.out.height/10).toFixed(1)};
+      corpo={tipo:'arte',cor:corNome(),png:await pngComDpi(AR.out),original:original(),previa,mm:(AR.out.width/10).toFixed(1)+' x '+(AR.out.height/10).toFixed(1)};
     }else{
     const p=mmPath(),bb=p.getBoundingBox(),W=+(bb.x2-bb.x1).toFixed(2),H=+(bb.y2-bb.y1).toFixed(2);
     p.commands.forEach(c=>{['x','x1','x2'].forEach(k=>{if(k in c)c[k]-=bb.x1});['y','y1','y2'].forEach(k=>{if(k in c)c[k]-=bb.y1})});
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}"><path d="${p.toPathData(3)}" fill="#000"/></svg>`;
     draw(false);const previa=cv.toDataURL('image/jpeg',.82);draw(st.zoom);
-    corpo={cor:CORES[st.cor][1],fonte:FONTES[st.fonte][0],nome:st.nome,coracao:!!(FONTES[st.fonte][3]&&st.heart),svg,previa,mm:W+' x '+H};
+    corpo={cor:corNome(),fonte:FONTES[st.fonte][0],nome:st.nome,coracao:!!(FONTES[st.fonte][3]&&st.heart),svg,previa,mm:W+' x '+H};
     }
     const r=await fetch('/api/copo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});
     const j=await r.json();if(!r.ok)throw new Error(j.erro||'Não deu para salvar.');

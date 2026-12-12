@@ -1,4 +1,4 @@
-// Personalizador do copo 1200 ml (/copo/).
+// Personalizador dos copos 1200 ml e 473 ml (/copo/).
 // POST /api/copo                         — salva a personalização e devolve o código FLY-XXXX (público)
 // GET  /api/copo?codigo=FLY-XXXX&f=previa — imagem da prévia (público, só quem tem o código)
 // GET  /api/copo?key=ADMIN_KEY&lista=1   — últimas personalizações (painel /copo-admin.html)
@@ -7,6 +7,14 @@
 import { adminOk } from '../_lib/olist.js';
 
 const CORES = ['Branco', 'Preto', 'Cinza', 'Azul claro', 'Verde', 'Rosa', 'Pink', 'Vermelho', 'Azul Claro', 'Verde Água', 'Rosa Claro'];
+const CORES473 = ['Branco', 'Preto', 'Azul', 'Verde', 'Laranja', 'Rosa Claro', 'Rosa', 'Vermelho', 'Violeta'];
+// cor do copo 1200 ("Preto") ou do 473 ("Copo 473 · Preto · Horizontal")
+function corOk(c) {
+  c = String(c ?? '');
+  if (CORES.includes(c)) return c;
+  const m = c.match(/^Copo 473 · (.+?)(?: · (?:Vertical|Horizontal))?$/);
+  return m && CORES473.includes(m[1]) ? c : null;
+}
 const FONTES = ['01', '02', '03', '04', '05', '06', '07', '08'];
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -39,7 +47,7 @@ export async function onRequestPost({ request, env }) {
 
   if (b.tipo === 'arte') return salvarArte(b, env);
   const nome = String(b.nome ?? '').replace(/[^A-Za-zÀ-ÿ'\- ]/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 14);
-  const cor = CORES.includes(b.cor) ? b.cor : null;
+  const cor = corOk(b.cor);
   const fonte = FONTES.includes(b.fonte) ? b.fonte : null;
   const svg = String(b.svg ?? '');
   const previa = String(b.previa ?? '');
@@ -63,7 +71,7 @@ export async function onRequestPost({ request, env }) {
 }
 
 async function salvarArte(b, env) {
-  const cor = CORES.includes(b.cor) ? b.cor : null;
+  const cor = corOk(b.cor);
   const png = String(b.png ?? ''), original = String(b.original ?? ''), previa = String(b.previa ?? '');
   const mm = String(b.mm ?? '').replace(/[^\d. x]/g, '').slice(0, 30);
   if (!cor) return json({ erro: 'Escolha a cor do copo.' }, 400);
